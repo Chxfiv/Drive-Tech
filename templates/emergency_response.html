@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚑 Emergency Response Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%); min-height: 100vh; }
+        .card { border-radius: 15px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1); }
+        .emergency-card { border-left: 5px solid #dc3545; }
+        .my-call-card { border-left: 5px solid #28a745; }
+        .severity-critical { background: linear-gradient(45deg, #ff4757, #ff3838); color: white; }
+        .severity-high { background: linear-gradient(45deg, #ff6348, #ff4757); color: white; }
+        .severity-medium { background: linear-gradient(45deg, #ffa502, #ff6348); color: white; }
+        .severity-low { background: linear-gradient(45deg, #2ed573, #1e90ff); color: white; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-danger">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('emergency_response') }}">
+                <i class="fas fa-ambulance me-2"></i>Emergency Response
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="nav-link text-white">
+                    <i class="fas fa-hospital me-1"></i>{{ session.get('username', 'Ambulance') }}
+                </span>
+                <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <div class="row">
+            <!-- Pending Emergency Calls -->
+            <div class="col-md-6">
+                <div class="card emergency-card">
+                    <div class="card-header bg-danger text-white">
+                        <h5><i class="fas fa-exclamation-triangle me-2"></i>Pending Emergency Calls</h5>
+                    </div>
+                    <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                        {% if pending_calls %}
+                            {% for call in pending_calls %}
+                            <div class="card mb-3 severity-{{ call.severity }}">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="card-title">
+                                                <i class="fas fa-map-marker-alt me-1"></i>{{ call.accident_location }}
+                                            </h6>
+                                            <p class="card-text mb-1">
+                                                <strong>Caller:</strong> {{ call.caller_name }} ({{ call.caller_phone }})
+                                            </p>
+                                            <p class="card-text mb-1">
+                                                <strong>Casualties:</strong> {{ call.casualties }}
+                                            </p>
+                                            <p class="card-text mb-2">{{ call.description }}</p>
+                                            <small class="text-light">
+                                                <i class="fas fa-clock me-1"></i>{{ call.created_at.strftime('%H:%M:%S') }}
+                                            </small>
+                                        </div>
+                                        <span class="badge bg-light text-dark">{{ call.severity.upper() }}</span>
+                                    </div>
+                                    <div class="mt-3">
+                                        <button class="btn btn-light btn-sm" onclick="acceptEmergency({{ call.id }})">
+                                            <i class="fas fa-check me-1"></i>Accept Call
+                                        </button>
+                                        <button class="btn btn-outline-light btn-sm" onclick="viewLocation({{ call.latitude }}, {{ call.longitude }})">
+                                            <i class="fas fa-map me-1"></i>View Map
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="text-center text-muted py-4">
+                                <i class="fas fa-check-circle fa-3x mb-3"></i>
+                                <p>No pending emergency calls</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- My Assigned Calls -->
+            <div class="col-md-6">
+                <div class="card my-call-card">
+                    <div class="card-header bg-success text-white">
+                        <h5><i class="fas fa-tasks me-2"></i>My Assigned Calls</h5>
+                    </div>
+                    <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                        {% if my_calls %}
+                            {% for call in my_calls %}
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6 class="card-title">
+                                                <i class="fas fa-map-marker-alt me-1"></i>{{ call.accident_location }}
+                                            </h6>
+                                            <p class="card-text mb-1">
+                                                <strong>Status:</strong> 
+                                                <span class="badge bg-{{ 'warning' if call.status == 'assigned' else 'info' if call.status == 'en_route' else 'primary' }}">
+                                                    {{ call.status.replace('_', ' ').title() }}
+                                                </span>
+                                            </p>
+                                            <p class="card-text mb-1">
+                                                <strong>Caller:</strong> {{ call.caller_name }} ({{ call.caller_phone }})
+                                            </p>
+                                            <p class="card-text mb-2">{{ call.description }}</p>
+                                        </div>
+                                        <span class="badge bg-{{ 'danger' if call.severity == 'critical' else 'warning' if call.severity == 'high' else 'info' }}">
+                                            {{ call.severity.upper() }}
+                                        </span>
+                                    </div>
+                                    <div class="mt-3">
+                                        {% if call.status == 'assigned' %}
+                                            <button class="btn btn-warning btn-sm" onclick="updateStatus({{ call.id }}, 'en_route')">
+                                                <i class="fas fa-route me-1"></i>En Route
+                                            </button>
+                                        {% elif call.status == 'en_route' %}
+                                            <button class="btn btn-info btn-sm" onclick="updateStatus({{ call.id }}, 'arrived')">
+                                                <i class="fas fa-map-pin me-1"></i>Arrived
+                                            </button>
+                                        {% elif call.status == 'arrived' %}
+                                            <button class="btn btn-success btn-sm" onclick="updateStatus({{ call.id }}, 'completed')">
+                                                <i class="fas fa-check-circle me-1"></i>Complete
+                                            </button>
+                                        {% endif %}
+                                        <button class="btn btn-outline-primary btn-sm" onclick="viewLocation({{ call.latitude }}, {{ call.longitude }})">
+                                            <i class="fas fa-map me-1"></i>Navigate
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="text-center text-muted py-4">
+                                <i class="fas fa-clipboard-list fa-3x mb-3"></i>
+                                <p>No assigned calls</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Location Modal -->
+    <div class="modal fade" id="locationModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Emergency Location</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="map" style="height: 400px; width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function acceptEmergency(callId) {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const formData = new FormData();
+                    formData.append('ambulance_lat', position.coords.latitude);
+                    formData.append('ambulance_lng', position.coords.longitude);
+                    formData.append('ambulance_location', 'Current Location');
+                    
+                    fetch(`/accept-emergency/${callId}`, {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert(`Emergency accepted! ETA: ${data.estimated_time} minutes`);
+                            location.reload();
+                        } else {
+                            alert('Error: ' + data.error);
+                        }
+                    });
+                });
+            } else {
+                alert('Geolocation not supported');
+            }
+        }
+        
+        function updateStatus(callId, status) {
+            const formData = new FormData();
+            formData.append('status', status);
+            
+            fetch(`/update-emergency-status/${callId}`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Status updated successfully!');
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            });
+        }
+        
+        function viewLocation(lat, lng) {
+            // Open Google Maps with directions
+            const url = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+            window.open(url, '_blank');
+        }
+        
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+            location.reload();
+        }, 30000);
+    </script>
+</body>
+</html>

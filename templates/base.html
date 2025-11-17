@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Traffic & Accident Database Management System{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>:root{--primary-gradient:linear-gradient(135deg,#ff6b35 0%,#f7931e 50%,#ffd23f 100%);--secondary-gradient:linear-gradient(135deg,#1e3c72 0%,#2a5298 100%);--card-bg:rgba(255,255,255,0.95);--border-radius:20px;--shadow-light:0 8px 32px rgba(0,0,0,0.1);--shadow-heavy:0 16px 48px rgba(0,0,0,0.15)}body{background:linear-gradient(135deg,#667eea 0%,#764ba2 50%,#f093fb 100%);font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;min-height:100vh}.sidebar{min-height:100vh;background:rgba(26,29,41,0.95);backdrop-filter:blur(20px);border-right:1px solid rgba(255,255,255,0.1);position:relative;overflow:hidden}.sidebar::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--primary-gradient)}.sidebar .nav-link{color:rgba(255,255,255,0.7);border-radius:15px;margin:8px 15px;padding:12px 20px;transition:all 0.4s cubic-bezier(0.4,0,0.2,1);position:relative;overflow:hidden;font-weight:500}.sidebar .nav-link::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:var(--primary-gradient);transition:left 0.4s cubic-bezier(0.4,0,0.2,1);z-index:-1}.sidebar .nav-link:hover::before,.sidebar .nav-link.active::before{left:0}.sidebar .nav-link:hover,.sidebar .nav-link.active{color:white;transform:translateX(8px) scale(1.02);box-shadow:0 8px 25px rgba(255,107,53,0.3)}.main-content{background:transparent;min-height:100vh;position:relative}.card{border:none;border-radius:var(--border-radius);background:var(--card-bg);backdrop-filter:blur(20px);box-shadow:var(--shadow-light);transition:all 0.4s cubic-bezier(0.4,0,0.2,1);position:relative;overflow:hidden}.card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--primary-gradient);transform:scaleX(0);transition:transform 0.4s cubic-bezier(0.4,0,0.2,1)}.card:hover{transform:translateY(-8px) scale(1.02);box-shadow:var(--shadow-heavy)}.card:hover::before{transform:scaleX(1)}.stat-card{background:var(--primary-gradient);color:white;position:relative;overflow:hidden}.stat-card::after{content:'';position:absolute;top:-50%;right:-50%;width:100%;height:100%;background:radial-gradient(circle,rgba(255,255,255,0.1) 0%,transparent 70%);animation:pulse 3s ease-in-out infinite}@keyframes pulse{0%,100%{transform:scale(1) rotate(0deg);opacity:0.5}50%{transform:scale(1.1) rotate(180deg);opacity:0.8}}.btn-primary{background:var(--primary-gradient);border:none;border-radius:25px;padding:12px 30px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;transition:all 0.4s cubic-bezier(0.4,0,0.2,1);position:relative;overflow:hidden}.btn-primary::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);transition:left 0.6s}.btn-primary:hover{transform:translateY(-3px) scale(1.05);box-shadow:0 15px 35px rgba(255,107,53,0.4)}.btn-primary:hover::before{left:100%}.table{border-radius:15px;overflow:hidden;background:white;box-shadow:var(--shadow-light)}.table thead th{background:var(--secondary-gradient);color:white;border:none;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;padding:20px 15px}.table tbody tr{transition:all 0.3s ease}.table tbody tr:hover{background:linear-gradient(90deg,rgba(255,107,53,0.05),rgba(247,147,30,0.05));transform:scale(1.01)}.form-control,.form-select{border-radius:15px;border:2px solid rgba(255,107,53,0.1);padding:15px 20px;background:rgba(255,255,255,0.9);transition:all 0.3s ease}.form-control:focus,.form-select:focus{border-color:#ff6b35;box-shadow:0 0 0 0.2rem rgba(255,107,53,0.25);background:white}.alert{border-radius:15px;border:none;backdrop-filter:blur(10px);position:relative;overflow:hidden}.alert::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:currentColor}.navbar{background:rgba(255,255,255,0.95)!important;backdrop-filter:blur(20px);border-radius:20px;box-shadow:var(--shadow-light);border:1px solid rgba(255,255,255,0.2)}.navbar-brand{font-weight:800;font-size:1.5rem;background:var(--primary-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}.badge{border-radius:20px;padding:8px 15px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}.modal-content{border-radius:var(--border-radius);border:none;backdrop-filter:blur(20px);background:rgba(255,255,255,0.95)}.modal-header{background:var(--primary-gradient);color:white;border-radius:var(--border-radius) var(--border-radius) 0 0}.traffic-light{width:20px;height:20px;border-radius:50%;display:inline-block;margin-right:8px;animation:blink 2s infinite}.traffic-light.red{background:#ff4757}.traffic-light.yellow{background:#ffa502}.traffic-light.green{background:#2ed573}@keyframes blink{0%,50%{opacity:1}51%,100%{opacity:0.3}}.road-lines{position:relative;overflow:hidden}.road-lines::after{content:'';position:absolute;top:50%;left:0;right:0;height:2px;background:repeating-linear-gradient(90deg,transparent,transparent 10px,rgba(255,255,255,0.3) 10px,rgba(255,255,255,0.3) 20px);animation:roadMove 2s linear infinite}@keyframes roadMove{0%{transform:translateX(-20px)}100%{transform:translateX(0)}}@media (max-width:768px){.sidebar{position:fixed;z-index:1000;transform:translateX(-100%);transition:transform 0.3s ease}.sidebar.show{transform:translateX(0)}}.loading{position:relative}.loading::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--primary-gradient);animation:loading 1.5s ease-in-out infinite}@keyframes loading{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}</style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="text-center mb-4 p-3">
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-center align-items-center mb-2">
+                                <span class="traffic-light red"></span>
+                                <span class="traffic-light yellow"></span>
+                                <span class="traffic-light green"></span>
+                            </div>
+                            <img src="https://cdn-icons-png.flaticon.com/512/2972/2972185.png" alt="Traffic Management" style="width: 60px; height: 60px; margin-bottom: 10px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));">
+                            <h5 class="text-white fw-bold mb-1">DRIVE TECH</h5>
+                            <p class="text-white-50 small mb-0">AI-Powered Platform</p>
+                            <div class="road-lines mt-2" style="height: 20px;"></div>
+                        </div>
+                    </div>
+                    
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+                                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'traffic_flow' %}active{% endif %}" href="{{ url_for('traffic_flow') }}">
+                                <i class="fas fa-car me-2"></i>Traffic Flow
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'accidents' %}active{% endif %}" href="{{ url_for('accidents') }}">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Accidents
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'vehicles' %}active{% endif %}" href="{{ url_for('vehicles') }}">
+                                <i class="fas fa-truck me-2"></i>Vehicles
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'road_conditions' %}active{% endif %}" href="{{ url_for('road_conditions') }}">
+                                <i class="fas fa-road me-2"></i>Road Conditions
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'analytics' %}active{% endif %}" href="/analytics">
+                                <i class="fas fa-chart-line me-2"></i>Analytics
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'weather' %}active{% endif %}" href="{{ url_for('weather') }}">
+                                <i class="fas fa-cloud-sun me-2"></i>Weather
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'ai_prediction' %}active{% endif %}" href="{{ url_for('ai_prediction') }}">
+                                <i class="fas fa-brain me-2"></i>AI Prediction
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'real_time' %}active{% endif %}" href="{{ url_for('real_time') }}">
+                                <i class="fas fa-broadcast-tower me-2"></i>Real-time
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'news' %}active{% endif %}" href="{{ url_for('news') }}">
+                                <i class="fas fa-newspaper me-2"></i>News & Updates
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}" href="{{ url_for('reports') }}">
+                                <i class="fas fa-chart-bar me-2"></i>Reports
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'report_accident' %}active{% endif %}" href="{{ url_for('report_accident') }}" style="background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%); color: white; margin: 8px 15px; border-radius: 15px;">
+                                <i class="fas fa-exclamation-triangle me-2"></i>🚨 Report Accident
+                            </a>
+                        </li>
+                    </ul>
+                    
+                    <!-- User Info -->
+                    <div class="mt-auto pt-3 border-top border-light">
+                        <div class="text-center text-white-50 mb-3">
+                            <div class="position-relative d-inline-block mb-2">
+                                <i class="fas fa-user-circle fa-3x text-white"></i>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill" 
+                                      style="background: var(--primary-gradient); font-size: 0.6em;">
+                                    {{ session.role[0].upper() }}
+                                </span>
+                            </div>
+                            <div class="text-white fw-semibold">{{ session.username }}</div>
+                            <small class="text-white-50">{{ session.role.title() }} Access</small>
+                        </div>
+                        <a href="{{ url_for('logout') }}" class="nav-link text-center text-white-50 hover-effect">
+                            <i class="fas fa-sign-out-alt me-2"></i>Logout
+                        </a>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <!-- Top navbar -->
+                <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm rounded-3 my-3">
+                    <div class="container-fluid">
+                        <span class="navbar-brand">
+                            <i class="fas fa-database me-2 text-primary"></i>
+                            {% block page_title %}Database Management System{% endblock %}
+                        </span>
+                        <div class="navbar-nav ms-auto">
+                            <div class="d-flex align-items-center">
+                                <span class="navbar-text me-3">
+                                    <i class="fas fa-clock me-1"></i>
+                                    <span id="current-time"></span>
+                                </span>
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        <i class="fas fa-user me-1"></i>{{ session.username }}
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><h6 class="dropdown-header">{{ session.username }}</h6></li>
+                                        <li><span class="dropdown-item-text"><small>Role: {{ session.role.title() }}</small></span></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item" href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+
+                <!-- Flash messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                                <i class="fas fa-{{ 'exclamation-circle' if category == 'error' else 'check-circle' }} me-2"></i>
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Page content -->
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+<script>function updateTime(){const now=new Date();document.getElementById('current-time').textContent=now.toLocaleString()}updateTime();setInterval(updateTime,1000);setTimeout(function(){document.querySelectorAll('.alert').forEach(alert=>{new bootstrap.Alert(alert).close()})},5000);try{const evtSource=new EventSource('/stream/alerts');evtSource.onmessage=function(e){try{const payload=JSON.parse(e.data);if(payload.type==='live_incident'){const msg=`[${payload.severity.toUpperCase()}] ${payload.road_name}${payload.location?' - '+payload.location:''}: ${payload.description}`;const container=document.createElement('div');container.className='alert alert-danger alert-dismissible fade show';container.innerHTML=`<i class="fas fa-bell me-2"></i>${msg}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;document.querySelector('main').insertBefore(container,document.querySelector('main').firstChild);setTimeout(()=>{new bootstrap.Alert(container).close()},10000)}}catch(err){console.error('Failed to handle SSE message',err)}}}catch(err){console.warn('SSE not available',err)}</script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
+
+

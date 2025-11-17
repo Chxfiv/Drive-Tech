@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚗 Traffic Flow Records - Drive Tech</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: #f8f9fa; min-height: 100vh; }
+        .card { background: white; border-radius: 15px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1); }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+                <i class="fas fa-car me-2"></i>Drive Tech
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <h1 class="mb-4 text-dark">
+            <i class="fas fa-car me-2"></i>🚗 Traffic Flow Records
+        </h1>
+
+        <!-- Add Traffic Data Form -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5><i class="fas fa-plus me-2"></i>Add Traffic Data</h5>
+                        <form id="trafficForm" onsubmit="return submitTrafficForm(event)">
+                            <div class="row">
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">City</label>
+                                    <select class="form-select" name="city" id="citySelect" onchange="updateRoads()" required>
+                                        <option value="">Select City</option>
+                                        <!-- Metro Cities -->
+                                        <optgroup label="Metro Cities">
+                                            <option value="Mumbai">Mumbai</option>
+                                            <option value="Delhi">Delhi</option>
+                                            <option value="Bangalore">Bangalore</option>
+                                            <option value="Hyderabad">Hyderabad</option>
+                                            <option value="Chennai">Chennai</option>
+                                            <option value="Kolkata">Kolkata</option>
+                                        </optgroup>
+                                        
+                                        <!-- Tier-1 Cities -->
+                                        <optgroup label="Tier-1 Cities">
+                                            <option value="Pune">Pune</option>
+                                            <option value="Ahmedabad">Ahmedabad</option>
+                                            <option value="Jaipur">Jaipur</option>
+                                            <option value="Surat">Surat</option>
+                                            <option value="Lucknow">Lucknow</option>
+                                            <option value="Kanpur">Kanpur</option>
+                                            <option value="Nagpur">Nagpur</option>
+                                            <option value="Indore">Indore</option>
+                                        </optgroup>
+                                        
+                                        <!-- Tier-2 Cities -->
+                                        <optgroup label="Tier-2 Cities">
+                                            <option value="Thane">Thane</option>
+                                            <option value="Bhopal">Bhopal</option>
+                                            <option value="Visakhapatnam">Visakhapatnam</option>
+                                            <option value="Patna">Patna</option>
+                                            <option value="Vadodara">Vadodara</option>
+                                            <option value="Ghaziabad">Ghaziabad</option>
+                                            <option value="Ludhiana">Ludhiana</option>
+                                            <option value="Agra">Agra</option>
+                                            <option value="Nashik">Nashik</option>
+                                            <option value="Faridabad">Faridabad</option>
+                                            <option value="Meerut">Meerut</option>
+                                            <option value="Rajkot">Rajkot</option>
+                                        </optgroup>
+                                        
+                                        <!-- NCR Cities -->
+                                        <optgroup label="NCR Cities">
+                                            <option value="Noida">Noida</option>
+                                            <option value="Gurgaon">Gurgaon</option>
+                                        </optgroup>
+                                        
+                                        <!-- South India -->
+                                        <optgroup label="South India">
+                                            <option value="Coimbatore">Coimbatore</option>
+                                            <option value="Kochi">Kochi</option>
+                                            <option value="Mysore">Mysore</option>
+                                            <option value="Thiruvananthapuram">Thiruvananthapuram</option>
+                                            <option value="Bhubaneswar">Bhubaneswar</option>
+                                        </optgroup>
+                                        
+                                        <!-- North India -->
+                                        <optgroup label="North India">
+                                            <option value="Chandigarh">Chandigarh</option>
+                                            <option value="Dehradun">Dehradun</option>
+                                            <option value="Amritsar">Amritsar</option>
+                                            <option value="Jalandhar">Jalandhar</option>
+                                        </optgroup>
+                                        
+                                        <!-- Rajasthan -->
+                                        <optgroup label="Rajasthan">
+                                            <option value="Jodhpur">Jodhpur</option>
+                                            <option value="Udaipur">Udaipur</option>
+                                            <option value="Kota">Kota</option>
+                                            <option value="Ajmer">Ajmer</option>
+                                            <option value="Bikaner">Bikaner</option>
+                                        </optgroup>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Road/Location</label>
+                                    <select class="form-select" name="location" id="roadSelect" required>
+                                        <option value="">Select City First</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Vehicle Count</label>
+                                    <input type="number" class="form-control" name="vehicle_count" min="0" max="1000" required>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Congestion Level</label>
+                                    <select class="form-select" name="congestion_level" required>
+                                        <option value="low">Low</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="high">High</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-plus me-2"></i>Add Traffic Data
+                            </button>
+                            <button type="button" class="btn btn-info ms-2" onclick="generateTrafficPDF()">
+                                <i class="fas fa-file-pdf me-2"></i>Export PDF Report
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Traffic Flow Records -->
+        <div class="card">
+            <div class="card-body">
+                <h5><i class="fas fa-table me-2"></i>Traffic Flow Data</h5>
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Location</th>
+                                <th>Vehicle Count</th>
+                                <th>Congestion Level</th>
+                                <th>Timestamp</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if traffic_data %}
+                                {% for traffic in traffic_data %}
+                                <tr>
+                                    <td>{{ traffic.location or 'N/A' }}</td>
+                                    <td>{{ traffic.vehicle_count or 0 }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'danger' if traffic.congestion_level == 'high' else 'warning' if traffic.congestion_level == 'medium' else 'success' }}">
+                                            {{ (traffic.congestion_level or 'low').title() }}
+                                        </span>
+                                    </td>
+                                    <td>{{ traffic.timestamp.strftime('%Y-%m-%d %H:%M') if traffic.timestamp else 'N/A' }}</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-primary">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No traffic data available</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Container -->
+    <div id="notificationContainer" style="position: fixed; top: 20px; right: 20px; z-index: 9999;"></div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+
+        
+        // Comprehensive Indian cities and their major roads/locations
+        const cityRoads = {
+            // Metro Cities
+            'Mumbai': ['Marine Drive', 'Bandra-Worli Sea Link', 'Eastern Express Highway', 'Western Express Highway', 'SV Road', 'LBS Marg', 'Andheri-Kurla Road', 'Jogeshwari-Vikhroli Link Road', 'Powai-Vihar Lake Road', 'Ghatkopar-Mankhurd Link Road', 'Santacruz-Chembur Link Road', 'Mahim Causeway', 'Worli-Bandra Sea Link', 'Pedder Road', 'Linking Road Bandra'],
+            'Delhi': ['Ring Road', 'Outer Ring Road', 'NH-1 GT Karnal Road', 'NH-8 Delhi-Gurgaon Expressway', 'NH-24 Delhi-Meerut Expressway', 'Rajpath', 'India Gate Circle', 'Connaught Place', 'Karol Bagh Main Road', 'Lajpat Nagar Central Market', 'Chandni Chowk', 'Paharganj Main Bazaar', 'Sarojini Nagar Market', 'Khan Market', 'Dilli Haat INA'],
+            'Bangalore': ['Outer Ring Road', 'Hosur Road', 'Bannerghatta Road', 'Whitefield Road', 'Electronic City Flyover', 'Hebbal Flyover', 'Silk Board Junction', 'Marathahalli Bridge', 'Koramangala Ring Road', 'Indiranagar 100 Feet Road', 'MG Road', 'Brigade Road', 'Commercial Street', 'Residency Road', 'Airport Road'],
+            'Hyderabad': ['Outer Ring Road', 'NH-65 Hyderabad-Vijayawada Highway', 'Cyberabad IT Corridor', 'HITEC City Road', 'Banjara Hills Road No. 1', 'Jubilee Hills Check Post', 'Secunderabad-RGIA Road', 'Gachibowli-Miyapur Road', 'Kondapur Main Road', 'Madhapur Flyover', 'Tank Bund Road', 'Necklace Road', 'Abids Main Road', 'Begumpet Airport Road', 'Uppal Ring Road'],
+            'Chennai': ['Anna Salai Mount Road', 'GST Road', 'ECR East Coast Road', 'OMR Old Mahabalipuram Road', 'Poonamallee High Road', 'Grand Southern Trunk Road', 'Velachery Main Road', 'Adyar Bridge', 'Marina Beach Road', 'T. Nagar Ranganathan Street', 'Express Avenue', 'Cathedral Road', 'Nungambakkam High Road', 'Kodambakkam High Road', 'Porur-Tambaram Road'],
+            'Kolkata': ['Eastern Metropolitan Bypass', 'VIP Road', 'AJC Bose Road', 'Park Street', 'Rashbehari Avenue', 'Gariahat Road', 'Ballygunge Circular Road', 'Howrah Bridge', 'Vidyasagar Setu', 'Salt Lake Sector V', 'College Street', 'Shyama Charan Bose Street', 'Camac Street', 'Theatre Road', 'Chowringhee Road'],
+            
+            // Tier-1 Cities
+            'Pune': ['Pune-Mumbai Expressway', 'Pune-Bangalore Highway', 'Katraj-Dehu Road Bypass', 'Baner-Pashan Link Road', 'Aundh-Ravet BRTS Road', 'Sinhagad Road', 'Karve Road', 'JM Road', 'FC Road', 'MG Road', 'Senapati Bapat Road', 'Tilak Road', 'Laxmi Road', 'Deccan Gymkhana', 'Koregaon Park'],
+            'Ahmedabad': ['SG Highway', 'CG Road', 'Ashram Road', 'Sarkhej-Gandhinagar Highway', 'Narol-Naroda Highway', 'Bopal-Ghuma Road', 'Paldi-Ellisbridge Road', 'Maninagar-Ghodasar Road', 'Vatva-Naroda Road', 'Sabarmati Riverfront', 'Relief Road', 'Law Garden Road', 'Navrangpura Road', 'Satellite Road', 'Vastrapur Road'],
+            'Jaipur': ['Tonk Road', 'Ajmer Road', 'Delhi Road NH-8', 'Sikar Road', 'Agra Road NH-11', 'JLN Marg', 'MI Road', 'Station Road', 'Malviya Nagar Main Road', 'Vaishali Nagar Main Road', 'C-Scheme', 'Bani Park', 'Civil Lines', 'Sanganer Road', 'Goner Road'],
+            'Surat': ['Udhna-Magdalla Road', 'Ring Road', 'VIP Road', 'Dumas Road', 'Saroli-Bhestan Road', 'Parvat Patiya Main Road', 'Adajan-Pal Road', 'Citylight Road', 'Ghod Dod Road', 'Nanpura Main Road', 'Textile Market Road', 'Athwa Lines', 'Rander Road', 'Katargam Road', 'Varachha Road'],
+            'Lucknow': ['Faizabad Road', 'Kanpur Road', 'Hardoi Road', 'Sitapur Road', 'Raebareli Road', 'IIM Road', 'Gomti Nagar Extension Road', 'Shaheed Path', 'Kursi Road', 'Aliganj Main Road', 'Hazratganj', 'Aminabad', 'Chowk', 'Alambagh', 'Indira Nagar'],
+            'Kanpur': ['GT Road Grand Trunk Road', 'Mall Road', 'Civil Lines', 'Swaroop Nagar Main Road', 'Kakadeo Main Road', 'Barra Main Road', 'Kalyanpur Main Road', 'Govind Nagar Main Road', 'Kidwai Nagar Main Road', 'Harsh Nagar Main Road', 'Birhana Road', 'Panki Road', 'Shyam Nagar', 'Arya Nagar', 'Nawabganj'],
+            'Nagpur': ['Wardha Road', 'Kamptee Road', 'Amravati Road', 'Katol Road', 'Bhandara Road', 'Central Avenue', 'Civil Lines', 'Dharampeth Main Road', 'Sadar Main Road', 'Hingna Road', 'Seminary Hills', 'Ramdaspeth', 'Sitabuldi', 'Itwari', 'Lakadganj'],
+            'Indore': ['AB Road Agra-Bombay Road', 'MR-9 Road', 'Ring Road', 'Ujjain Road', 'Khandwa Road', 'Dewas Road', 'Bhopal Road', 'Rau-Pithampur Road', 'Palasia Main Road', 'Vijay Nagar Main Road', 'Rajwada', 'Sarafa Bazaar', 'Chappan Dukan', 'Treasure Island Mall Road', 'Sapna Sangeeta Road'],
+            
+            // Additional Major Cities
+            'Coimbatore': ['Avinashi Road', 'Trichy Road', 'Mettupalayam Road', 'Pollachi Road', 'Sathy Road', 'Palakkad Road', 'Brookefields Mall Road', 'RS Puram', 'Peelamedu', 'Saibaba Colony', 'Gandhipuram', 'Race Course Road', 'Kalapatti Road', 'Thudiyalur Road', 'Ukkadam'],
+            'Kochi': ['Marine Drive', 'MG Road', 'NH-66 Bypass', 'Seaport Airport Road', 'Kakkanad-Infopark Road', 'Palarivattom-Edappally Road', 'Kaloor-Kadavanthra Road', 'Fort Kochi Beach Road', 'Vytilla-Aroor Road', 'Aluva-Munnar Road', 'Broadway', 'Mattancherry', 'Ernakulam South', 'Panampilly Nagar', 'Kadavanthra'],
+            'Mysore': ['Bangalore-Mysore Highway', 'Hunsur Road', 'Nanjangud Road', 'T. Narasipura Road', 'HD Kote Road', 'Ring Road', 'JLB Road', 'Sayyaji Rao Road', 'Ashoka Road', 'Vinoba Road', 'Kalidasa Road', 'Dewan Road', 'Irwin Road', 'New Sayyaji Rao Road', 'Chamundi Hill Road'],
+            'Chandigarh': ['Madhya Marg', 'Jan Marg', 'Dakshin Marg', 'Uttar Marg', 'Purv Marg', 'Paschim Marg', 'Tribune Chowk', 'Sector 17 Plaza', 'Sector 22 Market', 'Elante Mall Road', 'Sukhna Lake Road', 'Rock Garden Road', 'Rose Garden Road', 'Sector 35 Market', 'Industrial Area Phase 1'],
+            'Thiruvananthapuram': ['NH-66 Coastal Highway', 'MC Road', 'Airport Road', 'Kowdiar Road', 'Museum Road', 'MG Road', 'Statue Junction', 'Palayam', 'Thampanoor', 'Pettah', 'Vellayambalam', 'Vazhuthacaud', 'Peroorkada', 'Kazhakuttom', 'Technopark Road'],
+            'Bhubaneswar': ['NH-16 Cuttack Road', 'Janpath', 'Raj Path', 'Ring Road', 'Kalinga Hospital Road', 'Patia-Chandrasekharpur Road', 'Nayapalli-Jaydev Vihar Road', 'Khandagiri-Udayagiri Road', 'Airport Road', 'Infocity Road', 'Master Canteen Square', 'Saheed Nagar', 'Old Town', 'Unit 4 Market', 'Patrapada'],
+            'Dehradun': ['Rajpur Road', 'Saharanpur Road', 'Haridwar Road', 'Mussoorie Road', 'Clock Tower', 'Paltan Bazaar', 'Gandhi Road', 'Chakrata Road', 'Clement Town Road', 'ISBT Road', 'Race Course', 'Dalanwala', 'Hathibarkala', 'Prem Nagar', 'Niranjanpur'],
+            'Amritsar': ['GT Road Grand Trunk Road', 'Mall Road', 'Queens Road', 'Court Road', 'Circular Road', 'Lawrence Road', 'Majitha Road', 'Batala Road', 'Tarn Taran Road', 'Jalandhar Bypass', 'Golden Temple Road', 'Hall Bazaar', 'Katra Jaimal Singh', 'Ranjit Avenue', 'Green Avenue'],
+            'Jalandhar': ['GT Road Grand Trunk Road', 'Nakodar Road', 'Kapurthala Road', 'Hoshiarpur Road', 'Phagwara Road', 'Model Town Road', 'Civil Lines', 'Cantt Road', 'BMC Chowk', 'Rama Mandi', 'Jyoti Chowk', 'Ladowali Road', 'Urban Estate', 'New Jalandhar', 'Basti Sheikh'],
+            'Jodhpur': ['NH-65 Pali Road', 'Jaipur Road', 'Nagaur Road', 'Barmer Road', 'Bikaner Road', 'Airport Road', 'Residency Road', 'Station Road', 'High Court Road', 'Chopasni Road', 'Sardarpura', 'Ratanada', 'Shastri Nagar', 'Paota', 'Basni'],
+            'Udaipur': ['NH-76 Ahmedabad Road', 'Delhi Road', 'Chittorgarh Road', 'Banswara Road', 'Airport Road', 'City Palace Road', 'Lake Palace Road', 'Fateh Sagar Road', 'Sukhadia Circle', 'Chetak Circle', 'Hiran Magri', 'Sector 14', 'Pratap Nagar', 'Goverdhan Vilas', 'Sector 4'],
+            'Kota': ['NH-76 Bundi Road', 'Jhalawar Road', 'Baran Road', 'Rawatbhata Road', 'Nayapura', 'Talwandi', 'Vigyan Nagar', 'Dadabari', 'Gumanpura', 'Mahaveer Nagar', 'Rangbari Road', 'Commerce College Road', 'Landmark City', 'Borkhera', 'Kunhari'],
+            'Ajmer': ['NH-8 Jaipur Road', 'Beawar Road', 'Kishangarh Road', 'Pushkar Road', 'Nasirabad Road', 'Station Road', 'Prithviraj Marg', 'Kutchery Road', 'Kaiser Ganj', 'Dargah Bazaar', 'Nala Bazaar', 'Madar Gate', 'Delhi Gate', 'Agra Gate', 'Jaipur Gate'],
+            'Bikaner': ['NH-15 Jaisalmer Road', 'Sri Ganganagar Road', 'Jodhpur Road', 'Nagaur Road', 'Station Road', 'KEM Road', 'Rani Bazar', 'Kote Gate', 'Sadul Ganj', 'Gangashahar', 'Mukta Prasad', 'Karni Industrial Area', 'Pawanpuri', 'Jaimalsar Road', 'Nokha Road'],
+            
+            // Tier-2 Cities
+            'Thane': ['Ghodbunder Road', 'Eastern Express Highway', 'Thane-Belapur Road', 'Pokhran Road No. 1', 'Pokhran Road No. 2', 'Kasarvadavali Main Road', 'Majiwada Main Road', 'Naupada Main Road', 'Kopri Main Road', 'Vartak Nagar Main Road', 'Teen Hath Naka', 'Cadbury Junction', 'Hiranandani Estate', 'Upvan Lake Road', 'Yeoor Hills'],
+            'Bhopal': ['Hoshangabad Road', 'Kolar Road', 'Berasia Road', 'Sehore Road', 'Raisen Road', 'VIP Road', 'MP Nagar Main Road', 'Arera Colony Main Road', 'New Market Main Road', 'Habibganj Main Road', 'TT Nagar', 'Shahpura', 'Govindpura', 'Bairagarh', 'Ashoka Garden'],
+            'Visakhapatnam': ['NH-16 Chennai-Kolkata Highway', 'Beach Road', 'Seethammadhara Main Road', 'MVP Colony Main Road', 'Madhurawada Main Road', 'Gajuwaka Main Road', 'Dwaraka Nagar Main Road', 'Siripuram Main Road', 'Lawsons Bay Colony Road', 'Rushikonda Beach Road', 'Jagadamba Centre', 'CMR Central', 'Waltair Main Road', 'Akkayyapalem', 'Pendurthi'],
+            'Patna': ['Bailey Road', 'Boring Canal Road', 'Fraser Road', 'Exhibition Road', 'Ashok Rajpath', 'Dak Bungalow Road', 'Station Road', 'Gandhi Maidan Road', 'Kankarbagh Main Road', 'Rajendra Nagar Main Road', 'Patliputra Colony', 'Boring Road', 'SK Puri', 'Anisabad', 'Danapur'],
+            'Vadodara': ['NH-8 Mumbai-Delhi Highway', 'Harni Road', 'Productivity Road', 'RC Dutt Road', 'Alkapuri Main Road', 'Fatehgunj Main Road', 'Sayajigunj Main Road', 'Manjalpur Main Road', 'Waghodia Road', 'Padra Road', 'Gotri Road', 'Subhanpura', 'Karelibaug', 'Nizampura', 'Vasna Road'],
+            'Ghaziabad': ['NH-24 Delhi-Lucknow Highway', 'GT Road', 'Link Road', 'Raj Nagar Extension Main Road', 'Indirapuram Main Road', 'Vasundhara Main Road', 'Kaushambi Main Road', 'Crossings Republik Main Road', 'Mohan Nagar Main Road', 'Sahibabad Main Road', 'Lohia Nagar', 'Govindpuram', 'Vijay Nagar', 'Shastri Nagar', 'Gandhi Nagar'],
+            'Ludhiana': ['GT Road Grand Trunk Road', 'Ferozepur Road', 'Chandigarh Road', 'Malerkotla Road', 'Jagraon Bridge', 'Civil Lines', 'Model Town Main Road', 'BRS Nagar Main Road', 'Dugri Main Road', 'Pakhowal Road', 'Focal Point', 'Salem Tabri', 'Haibowal', 'Tibba Road', 'Miller Ganj'],
+            'Agra': ['Delhi-Agra Highway NH-2', 'Mathura Road', 'Firozabad Road', 'Gwalior Road', 'Fatehabad Road', 'MG Road', 'Mall Road', 'Sanjay Place Main Road', 'Kamla Nagar Main Road', 'Dayalbagh Main Road', 'Taj Mahal Road', 'Sadar Bazaar', 'Raja Ki Mandi', 'Lohamandi', 'Sikandra Road'],
+            'Nashik': ['Mumbai-Nashik Highway', 'Pune-Nashik Highway', 'Aurangabad Road', 'Trimbak Road', 'College Road', 'MG Road', 'Gangapur Road', 'Pathardi Phata Main Road', 'Indira Nagar Main Road', 'Panchavati Main Road', 'Canada Corner', 'Dwarka Circle', 'Ashok Stambh', 'Cidco', 'Satpur'],
+            'Faridabad': ['Delhi-Mathura Road NH-2', 'Ballabgarh Road', 'Palwal Road', 'Surajkund Road', 'Sector 16A Main Road', 'NIT Main Road', 'Old Faridabad Main Road', 'New Industrial Township Road', 'Sector 15 Main Road', 'Neelam Chowk Main Road', 'Crown Plaza', 'Sector 21', 'Ajronda Chowk', 'Nehru Ground', 'Railway Road'],
+            'Meerut': ['Delhi Road NH-58', 'Hapur Road', 'Muzaffarnagar Road', 'Roorkee Road', 'Garh Road', 'Shastri Nagar Main Road', 'Civil Lines', 'Sadar Bazaar Main Road', 'Lalkurti Main Road', 'Brahmpuri Main Road', 'Begum Bridge', 'Pallavpuram', 'Shatabdi Nagar', 'Kanker Khera', 'Partapur'],
+            'Rajkot': ['Ahmedabad-Rajkot Highway', 'Jamnagar Road', 'Morbi Road', 'Gondal Road', 'Jetpur Road', 'Kalawad Road', 'University Road', 'Yagnik Road', 'Jawahar Road', 'Race Course Ring Road', 'Kalavad Road', 'Bhaktinagar Circle', 'Trikon Baug', 'Raiya Road', 'Mavdi Plot'],
+            
+            // NCR Cities
+            'Noida': ['DND Flyway', 'Noida-Greater Noida Expressway', 'Delhi-Meerut Expressway', 'Sector 18 Main Road', 'Sector 62 Main Road', 'Film City Road', 'Botanical Garden Main Road', 'Golf Course Main Road', 'City Centre Main Road', 'Knowledge Park Main Road', 'Sector 37', 'Sector 63', 'Sector 125', 'Sector 76', 'Sector 135'],
+            'Gurgaon': ['NH-8 Delhi-Gurgaon Expressway', 'Sohna Road', 'Golf Course Road', 'MG Road', 'Huda City Centre Main Road', 'Sector 14 Main Road', 'DLF Phase 1 Main Road', 'Cyber City Main Road', 'Udyog Vihar Main Road', 'Manesar Main Road', 'Sector 29', 'Sector 56', 'New Railway Road', 'Old Delhi Road', 'Palam Vihar']
+        };
+        
+        function updateRoads() {
+            const citySelect = document.getElementById('citySelect');
+            const roadSelect = document.getElementById('roadSelect');
+            const selectedCity = citySelect.value;
+            
+            // Clear existing options
+            roadSelect.innerHTML = '<option value="">Select Road/Location</option>';
+            
+            if (selectedCity && cityRoads[selectedCity]) {
+                cityRoads[selectedCity].forEach(road => {
+                    const option = document.createElement('option');
+                    option.value = selectedCity + ' - ' + road;
+                    option.textContent = road;
+                    roadSelect.appendChild(option);
+                });
+            }
+        }
+        
+        function submitTrafficForm(event) {
+            event.preventDefault();
+            
+            const form = document.getElementById('trafficForm');
+            const formData = new FormData(form);
+            
+            // Validation
+            const city = formData.get('city');
+            const location = formData.get('location');
+            const vehicleCount = formData.get('vehicle_count');
+            
+            if (!city) {
+                showNotification('City is required', 'error');
+                return false;
+            }
+            
+            if (!location) {
+                showNotification('Road/Location is required', 'error');
+                return false;
+            }
+            
+            if (parseInt(vehicleCount) < 0) {
+                showNotification('Vehicle count cannot be negative', 'error');
+                return false;
+            }
+            
+            // Submit via AJAX
+            fetch('{{ url_for("add_traffic") }}', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification('Traffic data added successfully!', 'success');
+                    form.reset();
+                    // Refresh table data
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1500);
+                } else {
+                    showNotification('Error: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                showNotification('Network error occurred', 'error');
+            });
+            
+            return false;
+        }
+        
+        function showNotification(message, type) {
+            const container = document.getElementById('notificationContainer');
+            const notification = document.createElement('div');
+            
+            const bgClass = type === 'success' ? 'bg-success' : 'bg-danger';
+            const icon = type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle';
+            
+            notification.className = `alert alert-dismissible fade show ${bgClass} text-white`;
+            notification.innerHTML = `
+                <i class="${icon} me-2"></i>${message}
+                <button type="button" class="btn-close btn-close-white" onclick="this.parentElement.remove()"></button>
+            `;
+            
+            container.appendChild(notification);
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                if (notification.parentElement) {
+                    notification.remove();
+                }
+            }, 5000);
+        }
+        
+        function generateTrafficPDF() {
+            const button = event.target;
+            const originalText = button.innerHTML;
+            
+            // Show loading state
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating PDF...';
+            button.disabled = true;
+            
+            // Generate PDF
+            window.location.href = '/generate-pdf-report/traffic';
+            
+            // Reset button after delay
+            setTimeout(() => {
+                button.innerHTML = originalText;
+                button.disabled = false;
+                showNotification('Traffic PDF report generated successfully!', 'success');
+            }, 3000);
+        }
+        
+        // Real-time updates
+        setInterval(() => {
+            fetch('/api/traffic')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        console.log('Real-time update:', data.data.length, 'traffic records');
+                    }
+                })
+                .catch(error => console.error('Real-time update error:', error));
+        }, 30000); // Update every 30 seconds
+    </script>
+</body>
+</html>

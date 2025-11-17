@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌤️ Weather Conditions - Drive Tech</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .card { background: rgba(255, 255, 255, 0.95); border-radius: 15px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1); }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+                <i class="fas fa-cloud-sun me-2"></i>Drive Tech
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <h1 class="mb-4 text-white">
+            <i class="fas fa-cloud-sun me-2"></i>🌤️ Weather Conditions
+        </h1>
+
+        <div class="card">
+            <div class="card-body">
+                <h5><i class="fas fa-table me-2"></i>Weather Data</h5>
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Condition</th>
+                                <th>Temperature (°C)</th>
+                                <th>Visibility (km)</th>
+                                <th>Humidity (%)</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if weather_data %}
+                                {% for weather in weather_data %}
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if weather.condition == 'sunny' else 'info' if weather.condition == 'cloudy' else 'primary' if weather.condition == 'rainy' else 'secondary' }}">
+                                            {{ (weather.condition or 'unknown').title() }}
+                                        </span>
+                                    </td>
+                                    <td>{{ weather.temperature or 0 }}°C</td>
+                                    <td>{{ weather.visibility or 0 }} km</td>
+                                    <td>{{ weather.humidity or 0 }}%</td>
+                                    <td>{{ weather.timestamp.strftime('%Y-%m-%d %H:%M') if weather.timestamp else 'N/A' }}</td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No weather data available</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

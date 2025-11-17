@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛣️ Road Conditions - Drive Tech</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .card { background: rgba(255, 255, 255, 0.95); border-radius: 15px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1); }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+                <i class="fas fa-road me-2"></i>Drive Tech
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <h1 class="mb-4 text-white">
+            <i class="fas fa-road me-2"></i>🛣️ Road Conditions
+        </h1>
+
+        <div class="card">
+            <div class="card-body">
+                <h5><i class="fas fa-table me-2"></i>Road Status</h5>
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Road Name</th>
+                                <th>Condition</th>
+                                <th>Potholes</th>
+                                <th>Construction</th>
+                                <th>Last Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if road_data %}
+                                {% for road in road_data %}
+                                <tr>
+                                    <td>{{ road.road_name or 'N/A' }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if road.condition_status == 'good' else 'warning' if road.condition_status == 'moderate' else 'danger' }}">
+                                            {{ (road.condition_status or 'unknown').title() }}
+                                        </span>
+                                    </td>
+                                    <td>{{ road.potholes or 0 }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'danger' if road.construction_zones else 'success' }}">
+                                            {{ 'Yes' if road.construction_zones else 'No' }}
+                                        </span>
+                                    </td>
+                                    <td>{{ road.last_updated.strftime('%Y-%m-%d %H:%M') if road.last_updated else 'N/A' }}</td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">No road condition data available</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📱 Traffic Mobile App</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .mobile-card { background: rgba(255,255,255,0.95); border-radius: 20px; margin: 10px; padding: 20px; }
+        .quick-action { padding: 15px; margin: 10px 0; border-radius: 15px; text-align: center; }
+        .emergency-btn { background: #dc3545; color: white; font-size: 1.2em; padding: 20px; }
+        .location-display { background: #f8f9fa; padding: 10px; border-radius: 10px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid p-0">
+        <!-- Mobile Header -->
+        <div class="mobile-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <h4><i class="fas fa-mobile-alt text-primary"></i> Traffic Mobile</h4>
+                <button class="btn btn-outline-primary btn-sm" onclick="installApp()">
+                    <i class="fas fa-download"></i> Install
+                </button>
+            </div>
+        </div>
+
+        <!-- Location Status -->
+        <div class="mobile-card">
+            <h6><i class="fas fa-map-marker-alt text-success"></i> Current Location</h6>
+            <div class="location-display" id="locationDisplay">
+                <i class="fas fa-spinner fa-spin"></i> Getting location...
+            </div>
+            <button class="btn btn-success btn-sm w-100" onclick="updateLocation()">
+                <i class="fas fa-crosshairs"></i> Update Location
+            </button>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="mobile-card">
+            <h6><i class="fas fa-bolt text-warning"></i> Quick Actions</h6>
+            
+            <div class="quick-action emergency-btn" onclick="reportEmergency()">
+                <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                <div><strong>🚨 EMERGENCY</strong></div>
+                <small>Report Accident</small>
+            </div>
+
+            <div class="row">
+                <div class="col-6">
+                    <div class="quick-action bg-primary text-white" onclick="findHospital()">
+                        <i class="fas fa-hospital fa-2x mb-2"></i>
+                        <div><strong>Hospital</strong></div>
+                        <small>Find Nearest</small>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="quick-action bg-info text-white" onclick="checkTraffic()">
+                        <i class="fas fa-road fa-2x mb-2"></i>
+                        <div><strong>Traffic</strong></div>
+                        <small>Live Status</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-6">
+                    <div class="quick-action bg-success text-white" onclick="getDirections()">
+                        <i class="fas fa-route fa-2x mb-2"></i>
+                        <div><strong>Navigate</strong></div>
+                        <small>Get Route</small>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="quick-action bg-warning text-dark" onclick="checkWeather()">
+                        <i class="fas fa-cloud-sun fa-2x mb-2"></i>
+                        <div><strong>Weather</strong></div>
+                        <small>Conditions</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Updates -->
+        <div class="mobile-card">
+            <h6><i class="fas fa-broadcast-tower text-danger"></i> Live Updates</h6>
+            <div id="liveUpdates">
+                <div class="alert alert-info alert-sm">
+                    <i class="fas fa-info-circle"></i> Loading live traffic updates...
+                </div>
+            </div>
+        </div>
+
+        <!-- Offline Mode -->
+        <div class="mobile-card" id="offlineMode" style="display: none;">
+            <div class="alert alert-warning">
+                <i class="fas fa-wifi-slash"></i> <strong>Offline Mode</strong><br>
+                Some features may be limited. Emergency reports will sync when online.
+            </div>
+        </div>
+    </div>
+
+    <!-- Emergency Modal -->
+    <div class="modal fade" id="emergencyModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">🚨 Emergency Report</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="emergencyForm">
+                        <div class="mb-3">
+                            <label class="form-label">Your Name:</label>
+                            <input type="text" class="form-control" id="callerName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Phone Number:</label>
+                            <input type="tel" class="form-control" id="callerPhone" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Emergency Type:</label>
+                            <select class="form-select" id="emergencyType" required>
+                                <option value="accident">🚗 Vehicle Accident</option>
+                                <option value="medical">🏥 Medical Emergency</option>
+                                <option value="fire">🔥 Fire Emergency</option>
+                                <option value="other">⚠️ Other Emergency</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description:</label>
+                            <textarea class="form-control" id="emergencyDesc" rows="3" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-danger w-100">
+                            <i class="fas fa-paper-plane"></i> Send Emergency Report
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentLocation = null;
+        let deferredPrompt;
+
+        // PWA Install
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+        });
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((result) => {
+                    if (result.outcome === 'accepted') {
+                        showAlert('📱 App installed successfully!', 'success');
+                    }
+                    deferredPrompt = null;
+                });
+            } else {
+                showAlert('📱 Add to Home Screen from browser menu', 'info');
+            }
+        }
+
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/static/sw.js')
+                .then(registration => {
+                    console.log('PWA: Service Worker registered');
+                    
+                    // Request notification permission
+                    if ('Notification' in window) {
+                        Notification.requestPermission();
+                    }
+                })
+                .catch(error => console.log('PWA: Service Worker registration failed'));
+        }
+
+        // Get Location
+        function updateLocation() {
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Getting...';
+            btn.disabled = true;
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        currentLocation = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        };
+                        
+                        document.getElementById('locationDisplay').innerHTML = `
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>📍 Location Found</strong><br>
+                                    <small>Lat: ${currentLocation.lat.toFixed(4)}</small><br>
+                                    <small>Lng: ${currentLocation.lng.toFixed(4)}</small>
+                                </div>
+                                <div class="text-success">
+                                    <i class="fas fa-check-circle fa-2x"></i>
+                                </div>
+                            </div>
+                        `;
+                        
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                        showAlert('📍 Location updated successfully!', 'success');
+                    },
+                    (error) => {
+                        document.getElementById('locationDisplay').innerHTML = `
+                            <div class="text-danger">
+                                <i class="fas fa-exclamation-triangle"></i> Location access denied
+                            </div>
+                        `;
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                        showAlert('⚠️ Please enable location services', 'warning');
+                    }
+                );
+            }
+        }
+
+        // Emergency Functions
+        function reportEmergency() {
+            new bootstrap.Modal(document.getElementById('emergencyModal')).show();
+        }
+
+        function findHospital() {
+            if (!currentLocation) {
+                showAlert('📍 Please update your location first', 'warning');
+                return;
+            }
+            showAlert('🏥 Finding nearest hospitals...', 'info');
+            window.location.href = '/smart-navigation';
+        }
+
+        function checkTraffic() {
+            showAlert('🚗 Checking live traffic conditions...', 'info');
+            loadLiveUpdates();
+        }
+
+        function getDirections() {
+            window.location.href = '/smart-navigation';
+        }
+
+        function checkWeather() {
+            showAlert('🌤️ Getting weather information...', 'info');
+            // Integrate with weather API
+        }
+
+        // Emergency Form Submit
+        document.getElementById('emergencyForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const emergencyData = {
+                caller_name: document.getElementById('callerName').value,
+                caller_phone: document.getElementById('callerPhone').value,
+                emergency_type: document.getElementById('emergencyType').value,
+                description: document.getElementById('emergencyDesc').value,
+                latitude: currentLocation ? currentLocation.lat : 0,
+                longitude: currentLocation ? currentLocation.lng : 0,
+                timestamp: new Date().toISOString()
+            };
+
+            // Send to server or store offline
+            if (navigator.onLine) {
+                sendEmergencyReport(emergencyData);
+            } else {
+                storeOfflineReport(emergencyData);
+            }
+        });
+
+        function sendEmergencyReport(data) {
+            fetch('/report-emergency', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    showAlert('🚨 Emergency report sent successfully!', 'success');
+                    bootstrap.Modal.getInstance(document.getElementById('emergencyModal')).hide();
+                    
+                    // Show emergency contacts
+                    showEmergencyContacts();
+                } else {
+                    showAlert('❌ Failed to send report. Stored for later sync.', 'warning');
+                    storeOfflineReport(data);
+                }
+            })
+            .catch(error => {
+                showAlert('📱 Stored offline. Will sync when online.', 'info');
+                storeOfflineReport(data);
+            });
+        }
+
+        function storeOfflineReport(data) {
+            const offlineReports = JSON.parse(localStorage.getItem('offline_reports') || '[]');
+            offlineReports.push(data);
+            localStorage.setItem('offline_reports', JSON.stringify(offlineReports));
+        }
+
+        function showEmergencyContacts() {
+            const contacts = {
+                'Police': '100',
+                'Ambulance': '108',
+                'Fire': '101',
+                'Traffic Helpline': '1073'
+            };
+            
+            let contactsHtml = '<div class="row">';
+            for (const [service, number] of Object.entries(contacts)) {
+                contactsHtml += `
+                    <div class="col-6 mb-2">
+                        <a href="tel:${number}" class="btn btn-outline-danger w-100">
+                            <strong>${service}</strong><br>
+                            <small>${number}</small>
+                        </a>
+                    </div>
+                `;
+            }
+            contactsHtml += '</div>';
+            
+            showAlert(`🚨 Emergency Contacts:<br>${contactsHtml}`, 'danger');
+        }
+
+        function loadLiveUpdates() {
+            fetch('/api/live-traffic-updates')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        let updatesHtml = '';
+                        data.traffic_updates.forEach(update => {
+                            const alertClass = update.severity === 'high' ? 'danger' : 
+                                             update.severity === 'medium' ? 'warning' : 'success';
+                            updatesHtml += `
+                                <div class="alert alert-${alertClass} alert-sm mb-2">
+                                    <strong>${update.location}</strong><br>
+                                    <small>${update.description}</small>
+                                </div>
+                            `;
+                        });
+                        document.getElementById('liveUpdates').innerHTML = updatesHtml;
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('liveUpdates').innerHTML = `
+                        <div class="alert alert-warning">
+                            <i class="fas fa-wifi-slash"></i> Unable to load live updates
+                        </div>
+                    `;
+                });
+        }
+
+        function showAlert(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+            alertDiv.style.cssText = 'top: 20px; left: 20px; right: 20px; z-index: 9999;';
+            alertDiv.innerHTML = `
+                ${message}
+                <button type=\"button\" class=\"btn-close\" data-bs-dismiss=\"alert\"></button>
+            `;
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 5000);
+        }
+
+        // Online/Offline Detection
+        window.addEventListener('online', () => {
+            document.getElementById('offlineMode').style.display = 'none';
+            showAlert('🌐 Back online! Syncing data...', 'success');
+            syncOfflineData();
+        });
+
+        window.addEventListener('offline', () => {
+            document.getElementById('offlineMode').style.display = 'block';
+            showAlert('📱 Offline mode activated', 'warning');
+        });
+
+        function syncOfflineData() {
+            const offlineReports = JSON.parse(localStorage.getItem('offline_reports') || '[]');
+            if (offlineReports.length > 0) {
+                // Sync offline reports
+                offlineReports.forEach(report => sendEmergencyReport(report));
+                localStorage.removeItem('offline_reports');
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateLocation();
+            loadLiveUpdates();
+            
+            // Auto-refresh live updates every 30 seconds
+            setInterval(loadLiveUpdates, 30000);
+        });
+    </script>
+</body>
+</html>

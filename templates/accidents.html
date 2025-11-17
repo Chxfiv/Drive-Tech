@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚨 Accident Records - Drive Tech</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: #f8f9fa; min-height: 100vh; }
+        .card { background: white; border-radius: 15px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1); }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+                <i class="fas fa-exclamation-triangle me-2"></i>Drive Tech
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <h1 class="mb-4 text-dark">
+            <i class="fas fa-exclamation-triangle me-2"></i>🚨 Accident Records
+        </h1>
+
+        <!-- Add Accident Data Form -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5><i class="fas fa-plus me-2"></i>Add Accident Record</h5>
+                        <form id="accidentForm" onsubmit="return submitAccidentForm(event)">
+                            <div class="row">
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Select City</label>
+                                    <select class="form-select" id="citySelect" onchange="updateLocationOptions()" required>
+                                        <option value="">Choose City</option>
+                                        <option value="Delhi">Delhi</option>
+                                        <option value="Mumbai">Mumbai</option>
+                                        <option value="Bangalore">Bangalore</option>
+                                        <option value="Chennai">Chennai</option>
+                                        <option value="Hyderabad">Hyderabad</option>
+                                        <option value="Pune">Pune</option>
+                                        <option value="Kolkata">Kolkata</option>
+                                        <option value="Ahmedabad">Ahmedabad</option>
+                                        <option value="Jaipur">Jaipur</option>
+                                        <option value="Surat">Surat</option>
+                                        <option value="Lucknow">Lucknow</option>
+                                        <option value="Kanpur">Kanpur</option>
+                                        <option value="Nagpur">Nagpur</option>
+                                        <option value="Indore">Indore</option>
+                                        <option value="Bhopal">Bhopal</option>
+                                        <option value="Visakhapatnam">Visakhapatnam</option>
+                                        <option value="Patna">Patna</option>
+                                        <option value="Ludhiana">Ludhiana</option>
+                                        <option value="Agra">Agra</option>
+                                        <option value="Nashik">Nashik</option>
+                                        <option value="Coimbatore">Coimbatore</option>
+                                        <option value="Kochi">Kochi</option>
+                                        <option value="Thiruvananthapuram">Thiruvananthapuram</option>
+                                        <option value="Chandigarh">Chandigarh</option>
+                                        <option value="Dehradun">🏔️ Dehradun</option>
+                                        <option value="Rishikesh">🏔️ Rishikesh</option>
+                                        <option value="Haridwar">🏔️ Haridwar</option>
+                                        <option value="Nainital">🏔️ Nainital</option>
+                                        <option value="Mussoorie">🏔️ Mussoorie</option>
+                                        <option value="Almora">🏔️ Almora</option>
+                                        <option value="Haldwani">🏔️ Haldwani</option>
+                                        <option value="Pauri">🏔️ Pauri</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Location/Road</label>
+                                    <select class="form-select" name="location" id="locationSelect" required>
+                                        <option value="">Select city first</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Severity</label>
+                                    <select class="form-select" name="severity" required>
+                                        <option value="minor">Minor</option>
+                                        <option value="moderate">Moderate</option>
+                                        <option value="severe">Severe</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Casualties</label>
+                                    <input type="number" class="form-control" name="casualties" min="0" max="50" required>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Reason</label>
+                                    <input type="text" class="form-control" name="reason" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-plus me-2"></i>Add Accident Record
+                            </button>
+                            <button type="button" class="btn btn-info ms-2" onclick="generateAccidentPDF()">
+                                <i class="fas fa-file-pdf me-2"></i>Export PDF Report
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Accident Records -->
+        <div class="card">
+            <div class="card-body">
+                <h5><i class="fas fa-table me-2"></i>Accident Records</h5>
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Location</th>
+                                <th>Date</th>
+                                <th>Severity</th>
+                                <th>Casualties</th>
+                                <th>Reason</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if accident_data %}
+                                {% for accident in accident_data %}
+                                <tr>
+                                    <td>{{ accident.location or 'N/A' }}</td>
+                                    <td>{{ accident.date.strftime('%Y-%m-%d') if accident.date else 'N/A' }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'danger' if accident.severity == 'severe' else 'warning' if accident.severity == 'moderate' else 'success' }}">
+                                            {{ (accident.severity or 'minor').title() }}
+                                        </span>
+                                    </td>
+                                    <td>{{ accident.casualties or 0 }}</td>
+                                    <td>{{ accident.reason or 'N/A' }}</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-primary" title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-danger" title="Emergency Contact">
+                                            <i class="fas fa-phone"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">Loading accident data...</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Container -->
+    <div id="notificationContainer" style="position: fixed; top: 20px; right: 20px; z-index: 9999;"></div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function validateAccidentForm() {
+            const speed = document.querySelector('input[name="vehicle_speed"]').value;
+            const visibility = document.querySelector('input[name="visibility"]').value;
+            const responseTime = document.querySelector('input[name="response_time"]').value;
+            
+            if (!speed || !visibility || !responseTime) {
+                alert('Please fill all required fields');
+                return false;
+            }
+            
+            if (parseFloat(speed) < 0 || parseFloat(speed) > 200) {
+                alert('Vehicle speed must be between 0 and 200 km/h');
+                return false;
+            }
+            
+            return true;
+        }
+        
+        // Location options for each city
+        const locationOptions = {
+            'Delhi': [
+                'Delhi - Ring Road', 'Delhi - Outer Ring Road', 'Delhi - NH-1 GT Road', 'Delhi - NH-8 Gurgaon Road',
+                'Delhi - NH-24 Ghaziabad Road', 'Delhi - Yamuna Expressway', 'Delhi - DND Flyway', 'Delhi - Mehrauli-Gurgaon Road',
+                'Delhi - Lajpat Nagar Road', 'Delhi - ITO Intersection', 'Delhi - Connaught Place', 'Delhi - Karol Bagh Road'
+            ],
+            'Mumbai': [
+                'Mumbai - Western Express Highway', 'Mumbai - Eastern Express Highway', 'Mumbai - Sion-Panvel Highway',
+                'Mumbai - Mumbai-Pune Expressway', 'Mumbai - Bandra-Worli Sea Link', 'Mumbai - Jogeshwari-Vikhroli Link Road',
+                'Mumbai - LBS Road', 'Mumbai - SV Road', 'Mumbai - Linking Road', 'Mumbai - Marine Drive'
+            ],
+            'Bangalore': [
+                'Bangalore - Outer Ring Road', 'Bangalore - Hosur Road', 'Bangalore - Tumkur Road', 'Bangalore - Mysore Road',
+                'Bangalore - Bellary Road', 'Bangalore - Bannerghatta Road', 'Bangalore - Electronic City Flyover',
+                'Bangalore - Hebbal Flyover', 'Bangalore - Silk Board Junction', 'Bangalore - Marathahalli Bridge'
+            ],
+            'Chennai': [
+                'Chennai - Anna Salai Mount Road', 'Chennai - OMR IT Corridor', 'Chennai - GST Road', 'Chennai - ECR East Coast Road',
+                'Chennai - Poonamallee High Road', 'Chennai - Velachery Main Road', 'Chennai - Sardar Patel Road',
+                'Chennai - Cathedral Road', 'Chennai - TTK Road', 'Chennai - Adyar Bridge'
+            ],
+            'Hyderabad': [
+                'Hyderabad - Outer Ring Road', 'Hyderabad - Nehru Outer Ring Road', 'Hyderabad - Rajiv Rahadari',
+                'Hyderabad - Cyberabad IT Corridor', 'Hyderabad - Banjara Hills Road', 'Hyderabad - Jubilee Hills Road',
+                'Hyderabad - Secunderabad Road', 'Hyderabad - Kompally Road', 'Hyderabad - Gachibowli Road'
+            ],
+            'Pune': [
+                'Pune - Mumbai Expressway', 'Pune - Pune-Nashik Highway', 'Pune - Satara Road', 'Pune - Ahmednagar Road',
+                'Pune - Solapur Road', 'Pune - Katraj-Dehu Road Bypass', 'Pune - Baner Road', 'Pune - Hinjewadi Road',
+                'Pune - Karve Road', 'Pune - JM Road'
+            ],
+            'Kolkata': [
+                'Kolkata - Eastern Metropolitan Bypass', 'Kolkata - VIP Road', 'Kolkata - Diamond Harbour Road',
+                'Kolkata - Jessore Road', 'Kolkata - Barrackpore Trunk Road', 'Kolkata - Park Street', 'Kolkata - Rashbehari Avenue',
+                'Kolkata - Gariahat Road', 'Kolkata - Ballygunge Circular Road'
+            ],
+            'Dehradun': [
+                'Dehradun - Rajpur Road', 'Dehradun - Saharanpur Road', 'Dehradun - Mussoorie Road', 'Dehradun - Haridwar Road',
+                'Dehradun - Clock Tower Road', 'Dehradun - Clement Town Road', 'Dehradun - Prem Nagar Road', 'Dehradun - Ballupur Road'
+            ],
+            'Rishikesh': [
+                'Rishikesh - Haridwar Road', 'Rishikesh - Badrinath Road', 'Rishikesh - Dehradun Road', 'Rishikesh - Laxman Jhula Road',
+                'Rishikesh - Ram Jhula Road', 'Rishikesh - Tapovan Road', 'Rishikesh - Swarg Ashram Road'
+            ],
+            'Haridwar': [
+                'Haridwar - Delhi Road', 'Haridwar - Rishikesh Road', 'Haridwar - Roorkee Road', 'Haridwar - Jwalapur Road',
+                'Haridwar - Har Ki Pauri Road', 'Haridwar - BHEL Road', 'Haridwar - Kankhal Road'
+            ]
+        };
+        
+        function updateLocationOptions() {
+            const citySelect = document.getElementById('citySelect');
+            const locationSelect = document.getElementById('locationSelect');
+            const selectedCity = citySelect.value;
+            
+            // Clear existing options
+            locationSelect.innerHTML = '<option value="">Select location</option>';
+            
+            if (selectedCity && locationOptions[selectedCity]) {
+                locationOptions[selectedCity].forEach(location => {
+                    const option = document.createElement('option');
+                    option.value = location;
+                    option.textContent = location;
+                    locationSelect.appendChild(option);
+                });
+            }
+        }
+        
+        function submitAccidentForm(event) {
+            event.preventDefault();
+            
+            const form = document.getElementById('accidentForm');
+            const formData = new FormData(form);
+            
+            // Validation
+            const city = document.getElementById('citySelect').value;
+            const location = formData.get('location');
+            const reason = formData.get('reason').trim();
+            const casualties = formData.get('casualties');
+            
+            if (!city) {
+                showNotification('Please select a city', 'error');
+                return false;
+            }
+            
+            if (!location) {
+                showNotification('Please select a location/road', 'error');
+                return false;
+            }
+            
+            if (!reason) {
+                showNotification('Reason is required', 'error');
+                return false;
+            }
+            
+            if (parseInt(casualties) < 0) {
+                showNotification('Casualties cannot be negative', 'error');
+                return false;
+            }
+            
+            // Submit via AJAX
+            fetch('{{ url_for("add_accident") }}', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification('Accident record added successfully!', 'success');
+                    form.reset();
+                    // Refresh table data
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1500);
+                } else {
+                    showNotification('Error: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                showNotification('Network error occurred', 'error');
+            });
+            
+            return false;
+        }
+        
+        function showNotification(message, type) {
+            const container = document.getElementById('notificationContainer');
+            const notification = document.createElement('div');
+            
+            const bgClass = type === 'success' ? 'bg-success' : 'bg-danger';
+            const icon = type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle';
+            
+            notification.className = `alert alert-dismissible fade show ${bgClass} text-white`;
+            notification.innerHTML = `
+                <i class="${icon} me-2"></i>${message}
+                <button type="button" class="btn-close btn-close-white" onclick="this.parentElement.remove()"></button>
+            `;
+            
+            container.appendChild(notification);
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                if (notification.parentElement) {
+                    notification.remove();
+                }
+            }, 5000);
+        }
+        
+        function generateAccidentPDF() {
+            const button = event.target;
+            const originalText = button.innerHTML;
+            
+            // Show loading state
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating PDF...';
+            button.disabled = true;
+            
+            // Generate PDF
+            window.location.href = '/generate-pdf-report/accidents';
+            
+            // Reset button after delay
+            setTimeout(() => {
+                button.innerHTML = originalText;
+                button.disabled = false;
+                showNotification('Accident PDF report generated successfully!', 'success');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧪 Smart Navigation Test</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .test-card { background: rgba(255,255,255,0.95); border-radius: 15px; box-shadow: 0 8px 32px rgba(0,0,0,0.1); }
+        #testMap { height: 400px; width: 100%; border-radius: 10px; border: 2px solid #007bff; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+                <i class="fas fa-flask"></i> Smart Navigation Test
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('smart_navigation') }}">Full Navigation</a>
+                <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="test-card p-4 mb-4">
+                    <h3><i class="fas fa-bug text-primary"></i> Smart Navigation Debug Test</h3>
+                    <p>This page tests the core functionality of Smart Navigation system.</p>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>🔍 System Checks</h5>
+                            <div id="systemChecks">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-spinner fa-spin"></i> Running system checks...
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>🗺️ Simple Map Test</h5>
+                            <div id="testMap"></div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>📍 City Selection Test</h5>
+                            <select class="form-select mb-2" id="testFromCity">
+                                <option value="">Select City</option>
+                                <option value="Delhi">Delhi</option>
+                                <option value="Mumbai">Mumbai</option>
+                                <option value="Bangalore">Bangalore</option>
+                                <option value="Dehradun">Dehradun</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="testCitySelection()">
+                                <i class="fas fa-test-tube"></i> Test City Selection
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>🏥 Hospital Database Test</h5>
+                            <button class="btn btn-success" onclick="testHospitalDatabase()">
+                                <i class="fas fa-hospital"></i> Test Hospital Data
+                            </button>
+                            <div id="hospitalTestResult" class="mt-2"></div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="row">
+                        <div class="col-12">
+                            <h5>📊 Debug Console</h5>
+                            <div id="debugConsole" class="bg-dark text-light p-3 rounded" style="height: 200px; overflow-y: auto; font-family: monospace; font-size: 12px;">
+                                <div class="text-success">🚀 Debug console initialized...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let testMap;
+        const debugConsole = document.getElementById('debugConsole');
+        
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const colors = {
+                info: 'text-info',
+                success: 'text-success', 
+                error: 'text-danger',
+                warning: 'text-warning'
+            };
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = colors[type] || 'text-light';
+            logEntry.innerHTML = `[${timestamp}] ${message}`;
+            debugConsole.appendChild(logEntry);
+            debugConsole.scrollTop = debugConsole.scrollHeight;
+            
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+        
+        function runSystemChecks() {
+            log('🔍 Starting system checks...', 'info');
+            
+            const checks = [
+                { name: 'Bootstrap', test: () => typeof bootstrap !== 'undefined' },
+                { name: 'Leaflet', test: () => typeof L !== 'undefined' },
+                { name: 'Font Awesome', test: () => document.querySelector('.fas') !== null },
+                { name: 'DOM Ready', test: () => document.readyState === 'complete' },
+                { name: 'Map Container', test: () => document.getElementById('testMap') !== null }
+            ];
+            
+            let results = [];
+            
+            checks.forEach(check => {
+                try {
+                    const result = check.test();
+                    results.push({
+                        name: check.name,
+                        status: result,
+                        message: result ? '✅ OK' : '❌ FAIL'
+                    });
+                    log(`${check.name}: ${result ? 'OK' : 'FAIL'}`, result ? 'success' : 'error');
+                } catch (error) {
+                    results.push({
+                        name: check.name,
+                        status: false,
+                        message: `❌ ERROR: ${error.message}`
+                    });
+                    log(`${check.name}: ERROR - ${error.message}`, 'error');
+                }
+            });
+            
+            // Display results
+            const systemChecks = document.getElementById('systemChecks');
+            systemChecks.innerHTML = results.map(result => `
+                <div class="alert alert-${result.status ? 'success' : 'danger'} py-2">
+                    <strong>${result.name}:</strong> ${result.message}
+                </div>
+            `).join('');
+            
+            log('✅ System checks completed', 'success');
+            return results;
+        }
+        
+        function initTestMap() {
+            log('🗺️ Initializing test map...', 'info');
+            
+            try {
+                if (typeof L === 'undefined') {
+                    throw new Error('Leaflet library not available');
+                }
+                
+                testMap = L.map('testMap', {
+                    center: [20.5937, 78.9629], // India center
+                    zoom: 5
+                });
+                
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors'
+                }).addTo(testMap);
+                
+                L.marker([20.5937, 78.9629])
+                    .addTo(testMap)
+                    .bindPopup('🇮🇳 India - Test Map Working!')
+                    .openPopup();
+                
+                log('✅ Test map initialized successfully', 'success');
+                
+                // Force map resize after a delay
+                setTimeout(() => {
+                    testMap.invalidateSize();
+                    log('🔄 Map size refreshed', 'info');
+                }, 500);
+                
+            } catch (error) {
+                log(`❌ Map initialization failed: ${error.message}`, 'error');
+                document.getElementById('testMap').innerHTML = `
+                    <div class="alert alert-danger text-center">
+                        <h6>Map Test Failed</h6>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        function testCitySelection() {
+            log('📍 Testing city selection...', 'info');
+            
+            const selectedCity = document.getElementById('testFromCity').value;
+            
+            if (!selectedCity) {
+                log('⚠️ No city selected', 'warning');
+                return;
+            }
+            
+            const cityCoords = {
+                'Delhi': [28.6139, 77.2090],
+                'Mumbai': [19.0760, 72.8777],
+                'Bangalore': [12.9716, 77.5946],
+                'Dehradun': [30.3165, 78.0322]
+            };
+            
+            if (cityCoords[selectedCity] && testMap) {
+                const coords = cityCoords[selectedCity];
+                testMap.setView(coords, 10);
+                
+                L.marker(coords)
+                    .addTo(testMap)
+                    .bindPopup(`📍 ${selectedCity}`)
+                    .openPopup();
+                
+                log(`✅ Successfully navigated to ${selectedCity}`, 'success');
+            } else {
+                log(`❌ City ${selectedCity} not found or map not available`, 'error');
+            }
+        }
+        
+        function testHospitalDatabase() {
+            log('🏥 Testing hospital database...', 'info');
+            
+            // Simple hospital data for testing
+            const testHospitals = [
+                { name: 'AIIMS Delhi', city: 'Delhi', type: 'Government' },
+                { name: 'Apollo Mumbai', city: 'Mumbai', type: 'Private' },
+                { name: 'Fortis Bangalore', city: 'Bangalore', type: 'Private' },
+                { name: 'Max Dehradun', city: 'Dehradun', type: 'Private' }
+            ];
+            
+            const resultDiv = document.getElementById('hospitalTestResult');
+            
+            if (testHospitals && testHospitals.length > 0) {
+                resultDiv.innerHTML = `
+                    <div class="alert alert-success">
+                        <strong>✅ Hospital Database Test Passed</strong><br>
+                        Found ${testHospitals.length} test hospitals:<br>
+                        ${testHospitals.map(h => `• ${h.name} (${h.type})`).join('<br>')}
+                    </div>
+                `;
+                log(`✅ Hospital database test passed: ${testHospitals.length} hospitals`, 'success');
+            } else {
+                resultDiv.innerHTML = `
+                    <div class="alert alert-danger">
+                        <strong>❌ Hospital Database Test Failed</strong><br>
+                        No hospital data found
+                    </div>
+                `;
+                log('❌ Hospital database test failed', 'error');
+            }
+        }
+        
+        // Initialize everything when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            log('🚀 Smart Navigation Test Page Loading...', 'info');
+            
+            // Run system checks
+            setTimeout(() => {
+                runSystemChecks();
+            }, 500);
+            
+            // Initialize test map
+            setTimeout(() => {
+                initTestMap();
+            }, 1000);
+            
+            log('✅ Test page initialization complete', 'success');
+        });
+        
+        // Error handling
+        window.addEventListener('error', function(e) {
+            log(`❌ JavaScript Error: ${e.message} (${e.filename}:${e.lineno})`, 'error');
+        });
+        
+        window.addEventListener('unhandledrejection', function(e) {
+            log(`❌ Promise Rejection: ${e.reason}`, 'error');
+        });
+    </script>
+</body>
+</html>

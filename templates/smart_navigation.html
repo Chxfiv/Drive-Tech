@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🗺️ Smart Navigation - Drive Tech</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet-polylinedecorator@1.6.0/dist/leaflet.polylineDecorator.js"></script>
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .nav-card { background: rgba(255,255,255,0.95); border-radius: 15px; box-shadow: 0 8px 32px rgba(0,0,0,0.1); }
+#map { 
+            height: 500px !important; 
+            width: 100% !important; 
+            border-radius: 10px; 
+            border: 2px solid #007bff;
+            background: #f8f9fa;
+            position: relative;
+            z-index: 1;
+        }
+        .leaflet-container {
+            height: 500px !important;
+            width: 100% !important;
+        }
+        .hospital-card { background: #fff; border-radius: 10px; margin: 5px 0; padding: 15px; cursor: pointer; border: 2px solid #e9ecef; transition: all 0.3s; }
+        .hospital-card:hover { background: #f0f8ff; border-color: #007bff; transform: translateY(-2px); }
+        .route-card { background: #fff; border-radius: 10px; margin: 5px 0; padding: 12px; cursor: pointer; border-left: 4px solid #28a745; }
+        .route-card:hover { background: #f8f9fa; }
+        .suggestion-item { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid #eee; }
+        .suggestion-item:hover { background: #f8f9fa; }
+        .direction-step { 
+            padding: 12px; 
+            border: 1px solid #e9ecef; 
+            border-radius: 8px; 
+            margin-bottom: 8px; 
+            cursor: pointer; 
+            transition: all 0.3s;
+        }
+        .direction-step:hover { 
+            background: #f8f9fa; 
+            border-color: #007bff; 
+            transform: translateX(5px);
+        }
+        .step-icon { 
+            width: 40px; 
+            height: 40px; 
+            background: #e3f2fd; 
+            border-radius: 50%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+        }
+        .step-marker {
+            background: #007bff;
+            color: white;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .directions-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+                <i class="fas fa-route"></i> Smart Navigation
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <!-- Navigation Controls -->
+            <div class="col-md-4">
+                <div class="nav-card p-4 mb-4">
+                    <h4><i class="fas fa-map-marked-alt text-primary"></i> Route Planner</h4>
+                    
+                    <form id="routeForm">
+                        <!-- From City Selection -->
+                        <div class="mb-3">
+                            <label class="form-label">From City</label>
+                            <select class="form-select" id="fromCity" onchange="updateFromRoads()" required>
+                                <option value="">Select Starting City</option>
+                                <optgroup label="🏔️ Uttarakhand (Mountain Routes)">
+                                    <option value="Dehradun">🏔️ Dehradun</option>
+                                    <option value="Rishikesh">🏔️ Rishikesh</option>
+                                    <option value="Haridwar">🏔️ Haridwar</option>
+                                    <option value="Nainital">🏔️ Nainital</option>
+                                    <option value="Mussoorie">🏔️ Mussoorie</option>
+                                    <option value="Almora">🏔️ Almora</option>
+                                    <option value="Haldwani">🏔️ Haldwani</option>
+                                    <option value="Roorkee">🏔️ Roorkee</option>
+                                </optgroup>
+                                <optgroup label="🏙️ Metro Cities">
+                                    <option value="Delhi">Delhi</option>
+                                    <option value="Mumbai">Mumbai</option>
+                                    <option value="Bangalore">Bangalore</option>
+                                    <option value="Chennai">Chennai</option>
+                                    <option value="Hyderabad">Hyderabad</option>
+                                    <option value="Pune">Pune</option>
+                                    <option value="Kolkata">Kolkata</option>
+                                </optgroup>
+                                <optgroup label="🏘️ Other Cities">
+                                    <option value="Ahmedabad">Ahmedabad</option>
+                                    <option value="Jaipur">Jaipur</option>
+                                    <option value="Surat">Surat</option>
+                                    <option value="Lucknow">Lucknow</option>
+                                    <option value="Kanpur">Kanpur</option>
+                                    <option value="Nagpur">Nagpur</option>
+                                    <option value="Indore">Indore</option>
+                                    <option value="Bhopal">Bhopal</option>
+                                    <option value="Visakhapatnam">Visakhapatnam</option>
+                                    <option value="Patna">Patna</option>
+                                    <option value="Ludhiana">Ludhiana</option>
+                                    <option value="Agra">Agra</option>
+                                    <option value="Nashik">Nashik</option>
+                                    <option value="Coimbatore">Coimbatore</option>
+                                    <option value="Kochi">Kochi</option>
+                                    <option value="Thiruvananthapuram">Thiruvananthapuram</option>
+                                    <option value="Chandigarh">Chandigarh</option>
+                                    <option value="Goa">Goa</option>
+                                </optgroup>
+                            </select>
+                        </div>
+
+                        <!-- From Road Selection -->
+                        <div class="mb-3">
+                            <label class="form-label">From Road/Area/Hospital</label>
+                            <select class="form-select" id="fromRoad" required>
+                                <option value="">Select city first</option>
+                            </select>
+                        </div>
+
+                        <!-- To City Selection -->
+                        <div class="mb-3">
+                            <label class="form-label">To City</label>
+                            <select class="form-select" id="toCity" onchange="updateToRoads()" required>
+                                <option value="">Select Destination City</option>
+                                <optgroup label="🏔️ Uttarakhand (Mountain Routes)">
+                                    <option value="Dehradun">🏔️ Dehradun</option>
+                                    <option value="Rishikesh">🏔️ Rishikesh</option>
+                                    <option value="Haridwar">🏔️ Haridwar</option>
+                                    <option value="Nainital">🏔️ Nainital</option>
+                                    <option value="Mussoorie">🏔️ Mussoorie</option>
+                                    <option value="Almora">🏔️ Almora</option>
+                                    <option value="Haldwani">🏔️ Haldwani</option>
+                                    <option value="Roorkee">🏔️ Roorkee</option>
+                                </optgroup>
+                                <optgroup label="🏙️ Metro Cities">
+                                    <option value="Delhi">Delhi</option>
+                                    <option value="Mumbai">Mumbai</option>
+                                    <option value="Bangalore">Bangalore</option>
+                                    <option value="Chennai">Chennai</option>
+                                    <option value="Hyderabad">Hyderabad</option>
+                                    <option value="Pune">Pune</option>
+                                    <option value="Kolkata">Kolkata</option>
+                                </optgroup>
+                                <optgroup label="🏘️ Other Cities">
+                                    <option value="Ahmedabad">Ahmedabad</option>
+                                    <option value="Jaipur">Jaipur</option>
+                                    <option value="Surat">Surat</option>
+                                    <option value="Lucknow">Lucknow</option>
+                                    <option value="Kanpur">Kanpur</option>
+                                    <option value="Nagpur">Nagpur</option>
+                                    <option value="Indore">Indore</option>
+                                    <option value="Bhopal">Bhopal</option>
+                                    <option value="Visakhapatnam">Visakhapatnam</option>
+                                    <option value="Patna">Patna</option>
+                                    <option value="Ludhiana">Ludhiana</option>
+                                    <option value="Agra">Agra</option>
+                                    <option value="Nashik">Nashik</option>
+                                    <option value="Coimbatore">Coimbatore</option>
+                                    <option value="Kochi">Kochi</option>
+                                    <option value="Thiruvananthapuram">Thiruvananthapuram</option>
+                                    <option value="Chandigarh">Chandigarh</option>
+                                    <option value="Goa">Goa</option>
+                                </optgroup>
+                            </select>
+                        </div>
+
+                        <!-- To Road Selection -->
+                        <div class="mb-3">
+                            <label class="form-label">To Road/Area/Hospital</label>
+                            <select class="form-select" id="toRoad" required>
+                                <option value="">Select city first</option>
+                            </select>
+                        </div>
+
+                        <!-- Vehicle and Route Options -->
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Vehicle</label>
+                                <select class="form-select" id="vehicleType">
+                                    <option value="car">🚗 Car</option>
+                                    <option value="bike">🏍️ Motorcycle</option>
+                                    <option value="ambulance">🚑 Ambulance</option>
+                                    <option value="truck">🚛 Truck</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Route Type</label>
+                                <select class="form-select" id="routePreference">
+                                    <option value="fastest">⚡ Fastest</option>
+                                    <option value="shortest">📏 Shortest</option>
+                                    <option value="safest">🛡️ Safest</option>
+                                    <option value="hospital">🏥 Via Hospital</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 mb-2">
+                            <i class="fas fa-route"></i> Find Route & Hospitals
+                        </button>
+                    </form>
+
+                    <button class="btn btn-success w-100 mb-2" onclick="getCurrentLocation()">
+                        <i class="fas fa-crosshairs"></i> Use Current Location
+                    </button>
+                    
+                    <!-- Admin Options -->
+                    <div class="mt-3 border-top pt-3">
+                        <h6><i class="fas fa-cog text-primary"></i> Admin Options</h6>
+                        <div class="btn-group-vertical w-100" role="group">
+                            <button class="btn btn-outline-primary btn-sm" onclick="showAddHospitalForm()">
+                                <i class="fas fa-hospital"></i> Add Hospital
+                            </button>
+                            <button class="btn btn-outline-success btn-sm" onclick="showAddRoadForm()">
+                                <i class="fas fa-road"></i> Add Road
+                            </button>
+                            <button class="btn btn-outline-info btn-sm" onclick="showAddRouteForm()">
+                                <i class="fas fa-route"></i> Add Route
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Route Information -->
+                <div class="nav-card p-4" id="routeInfo" style="display: none;">
+                    <h5><i class="fas fa-info-circle text-info"></i> Route Details</h5>
+                    <div id="routeDetails"></div>
+                </div>
+            </div>
+
+            <!-- Map and Results -->
+            <div class="col-md-8">
+                <div class="nav-card p-3 mb-4">
+                    <div id="map"></div>
+                </div>
+
+                <!-- Nearby Hospitals -->
+                <div class="nav-card p-4" id="hospitalSection" style="display: none;">
+                    <h5><i class="fas fa-hospital text-danger"></i> Nearby Hospitals & Alternative Routes</h5>
+                    <div id="hospitalList"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Add Hospital Modal -->
+        <div class="modal fade" id="addHospitalModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fas fa-hospital"></i> Add New Hospital</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="hospitalForm">
+                            <div class="mb-3">
+                                <label class="form-label">Hospital Name</label>
+                                <input type="text" class="form-control" id="hospitalName" required>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <label class="form-label">City</label>
+                                    <select class="form-select" id="hospitalCity" required>
+                                        <option value="">Select City</option>
+                                        <option value="Delhi">Delhi</option>
+                                        <option value="Mumbai">Mumbai</option>
+                                        <option value="Bangalore">Bangalore</option>
+                                        <option value="Chennai">Chennai</option>
+                                        <option value="Dehradun">Dehradun</option>
+                                        <option value="Rishikesh">Rishikesh</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Type</label>
+                                    <select class="form-select" id="hospitalType" required>
+                                        <option value="Government">Government</option>
+                                        <option value="Private">Private</option>
+                                        <option value="Trust">Trust</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <label class="form-label">Latitude</label>
+                                    <input type="number" class="form-control" id="hospitalLat" step="0.000001" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Longitude</label>
+                                    <input type="number" class="form-control" id="hospitalLng" step="0.000001" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Phone Number</label>
+                                <input type="text" class="form-control" id="hospitalPhone" required>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" onclick="addHospital()">Add Hospital</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Add Road Modal -->
+        <div class="modal fade" id="addRoadModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fas fa-road"></i> Add New Road</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="roadForm">
+                            <div class="mb-3">
+                                <label class="form-label">Road Name</label>
+                                <input type="text" class="form-control" id="roadName" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">City</label>
+                                <select class="form-select" id="roadCity" required>
+                                    <option value="">Select City</option>
+                                    <option value="Delhi">Delhi</option>
+                                    <option value="Mumbai">Mumbai</option>
+                                    <option value="Bangalore">Bangalore</option>
+                                    <option value="Chennai">Chennai</option>
+                                    <option value="Dehradun">Dehradun</option>
+                                    <option value="Rishikesh">Rishikesh</option>
+                                </select>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-success" onclick="addRoad()">Add Road</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Add Route Modal -->
+        <div class="modal fade" id="addRouteModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fas fa-route"></i> Add New Route</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="routeFormModal">
+                            <div class="mb-3">
+                                <label class="form-label">Route Name</label>
+                                <input type="text" class="form-control" id="routeName" required>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <label class="form-label">From City</label>
+                                    <select class="form-select" id="routeFromCity" required>
+                                        <option value="">Select City</option>
+                                        <option value="Delhi">Delhi</option>
+                                        <option value="Mumbai">Mumbai</option>
+                                        <option value="Bangalore">Bangalore</option>
+                                        <option value="Dehradun">Dehradun</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">To City</label>
+                                    <select class="form-select" id="routeToCity" required>
+                                        <option value="">Select City</option>
+                                        <option value="Delhi">Delhi</option>
+                                        <option value="Mumbai">Mumbai</option>
+                                        <option value="Bangalore">Bangalore</option>
+                                        <option value="Dehradun">Dehradun</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <label class="form-label">Distance (km)</label>
+                                    <input type="number" class="form-control" id="routeDistance" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Time (hours)</label>
+                                    <input type="number" class="form-control" id="routeTime" step="0.5" required>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-info" onclick="addRoute()">Add Route</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Debug Console -->
+    <script>
+        // Enhanced debugging for Smart Navigation
+        console.log('🚀 Smart Navigation Page Loaded');
+        console.log('Bootstrap loaded:', typeof bootstrap !== 'undefined');
+        console.log('Leaflet loaded:', typeof L !== 'undefined');
+        
+        // Check if page is fully loaded
+        if (document.readyState === 'loading') {
+            console.log('🔄 Page still loading...');
+        } else {
+            console.log('✅ Page fully loaded');
+        }
+        
+        // Add error handler
+        window.addEventListener('error', function(e) {
+            console.error('🚫 JavaScript Error:', e.error);
+            console.error('File:', e.filename, 'Line:', e.lineno);
+        });
+        
+        // Add unhandled promise rejection handler
+        window.addEventListener('unhandledrejection', function(e) {
+            console.error('🚫 Unhandled Promise Rejection:', e.reason);
+        });
+    </script>
+    <script>
+        let map;
+        let currentLocation = null;
+
+        // Debug: Check if script is running
+        console.log('📜 Loading Indian cities database...');
+        
+        // Indian cities with coordinates and roads database
+        const indianCitiesData = {
+            "Delhi": {
+                coords: [28.6139, 77.2090],
+                roads: ["Connaught Place", "India Gate", "Red Fort", "Chandni Chowk", "Karol Bagh", "Lajpat Nagar", "Saket", "Dwarka", "Rohini", "Janakpuri", "Rajouri Garden", "Nehru Place", "CP Metro Station", "AIIMS Delhi", "ITO", "Kashmere Gate", "Anand Vihar", "Tilak Nagar", "Pitampura", "Preet Vihar"]
+            },
+            "Mumbai": {
+                coords: [19.0760, 72.8777],
+                roads: ["Bandra West", "Andheri East", "Juhu Beach", "Colaba", "Marine Drive", "Worli", "Powai", "Thane", "Navi Mumbai", "Borivali", "Malad", "Goregaon", "Versova", "Khar", "Santa Cruz", "Vile Parle", "Kurla", "Ghatkopar", "Mulund", "Vikhroli"]
+            },
+            "Bangalore": {
+                coords: [12.9716, 77.5946],
+                roads: ["Electronic City", "Whitefield", "Koramangala", "Indiranagar", "Jayanagar", "BTM Layout", "HSR Layout", "Marathahalli", "Sarjapur Road", "Bannerghatta Road", "Hebbal", "Yeshwanthpur", "Rajajinagar", "Malleshwaram", "Basavanagudi", "Ulsoor", "Richmond Town", "Cunningham Road", "Brigade Road", "Commercial Street"]
+            },
+            "Chennai": {
+                coords: [13.0827, 80.2707],
+                roads: ["T Nagar", "Anna Nagar", "Adyar", "Velachery", "OMR IT Corridor", "ECR", "Porur", "Tambaram", "Chrompet", "Guindy", "Mylapore", "Nungambakkam", "Egmore", "Central Station", "Marina Beach", "Besant Nagar", "Sholinganallur", "Pallavaram", "Mount Road", "Express Avenue"]
+            },
+            "Hyderabad": {
+                coords: [17.3850, 78.4867],
+                roads: ["HITEC City", "Gachibowli", "Jubilee Hills", "Banjara Hills", "Secunderabad", "Begumpet", "Ameerpet", "Kukatpally", "Miyapur", "Uppal", "LB Nagar", "Dilsukhnagar", "Mehdipatnam", "Tolichowki", "Madhapur", "Kondapur", "Shamshabad", "Rajendranagar", "Charminar", "Abids"]
+            },
+            "Pune": {
+                coords: [18.5204, 73.8567],
+                roads: ["Hinjewadi", "Wakad", "Baner", "Aundh", "Kothrud", "Deccan", "FC Road", "Camp Area", "Koregaon Park", "Viman Nagar", "Hadapsar", "Magarpatta", "Kharadi", "Wagholi", "Pimpri", "Chinchwad", "Nigdi", "Akurdi", "Shivaji Nagar", "Swargate"]
+            },
+            "Kolkata": {
+                coords: [22.5726, 88.3639],
+                roads: ["Park Street", "Esplanade", "Howrah", "Salt Lake", "New Town", "Ballygunge", "Gariahat", "Rashbehari", "Jadavpur", "Garia", "Behala", "Tollygunge", "Alipore", "Chowringhee", "Sealdah", "Dumdum", "Barasat", "Barrackpore", "Ultadanga", "Shyambazar"]
+            },
+            "Dehradun": {
+                coords: [30.3165, 78.0322],
+                roads: ["Rajpur Road", "Saharanpur Road", "Haridwar Road", "Clock Tower", "Paltan Bazaar", "Gandhi Road", "Chakrata Road", "Mussoorie Road", "ISBT Dehradun", "Railway Station", "Clement Town", "Prem Nagar", "Hathibarkala", "Niranjanpur", "Jakhan", "Ballupur", "Dalanwala", "Nehru Colony", "Vasant Vihar", "Indira Nagar"]
+            },
+            "Rishikesh": {
+                coords: [30.0869, 79.0193],
+                roads: ["Laxman Jhula", "Ram Jhula", "Triveni Ghat", "Parmarth Niketan", "Beatles Ashram", "Swarg Ashram", "Tapovan", "Muni Ki Reti", "Haridwar Road", "Badrinath Road", "AIIMS Rishikesh", "Railway Station", "Bus Stand", "Ganga Aarti", "Yoga Niketan", "Shivananda Ashram", "Ved Niketan", "Kailash Gate", "Raghunath Temple", "Bharat Mandir"]
+            },
+            "Haridwar": {
+                coords: [29.9457, 78.1642],
+                roads: ["Har Ki Pauri", "Kankhal", "Jwalapur", "SIDCUL", "Railway Station", "Bus Stand", "Upper Road", "Railway Road", "Ranipur More", "Bhimgoda", "Mayapur", "Shivalik Nagar", "Roshanabad", "Devpura", "Khadri", "Pathri", "Bahadrabad", "Laksar Road", "Delhi Road", "Rishikesh Road"]
+            },
+            "Nainital": {
+                coords: [29.3803, 79.4636],
+                roads: ["Mall Road", "Naini Lake", "Tallital", "Mallital", "Bhowali", "Haldwani Road", "Almora Road", "Snow View Point", "Naina Peak", "Tiffin Top", "Kilbury", "Bhimtal Road", "Sattal Road", "Mukteshwar Road", "Ramgarh Road", "Pangot Road", "Jeolikote", "Kathgodam", "Sukhatal", "Sariyatal"]
+            },
+            "Mussoorie": {
+                coords: [30.4598, 78.0664],
+                roads: ["Mall Road", "Kempty Falls Road", "Library Bazaar", "Landour", "Gun Hill", "Camel's Back Road", "Happy Valley", "Lal Tibba", "Dhanaulti Road", "Dehradun Road", "Picture Palace", "Christ Church", "Jharipani Falls", "Bhatta Falls", "Company Garden", "Municipal Garden", "Clouds End", "George Everest House", "Char Dukan", "Sister's Bazaar"]
+            },
+            "Almora": {
+                coords: [29.5971, 79.6593],
+                roads: ["Mall Road Almora", "Kasar Devi", "Bright End Corner", "Chitai Golu Devta", "Jageshwar Dham", "Binsar Wildlife Sanctuary", "Ranikhet Road", "Bageshwar Road", "Pithoragarh Road", "Nainital Road", "Almora Cantonment", "Lala Bazaar", "Thana Bazaar", "Koshi Road", "Someshwar Road", "Dwarahat Road", "Chaukhutia Road", "Hawalbagh Road", "Takula Road", "Syalde Road"]
+            },
+            "Haldwani": {
+                coords: [29.2183, 79.5130],
+                roads: ["Rampur Road", "Nainital Road", "Bareilly Road", "Kathgodam Road", "Railway Station Road", "Civil Lines", "Kusumkhera", "Banbhoolpura", "Subhash Nagar", "Indira Nagar", "Rajpur Road", "Kaladhungi Road", "Rudrapur Road", "Sitarganj Road", "Tanakpur Road", "Lalkuan Road", "Bilaspur Road", "Gadarpur Road", "Bazpur Road", "Jaspur Road"]
+            },
+            "Roorkee": {
+                coords: [29.8543, 77.8880],
+                roads: ["Civil Lines", "IIT Roorkee Campus", "Haridwar Road", "Delhi Road", "Dehradun Road", "Railway Station Road", "Malviya Chowk", "Clock Tower", "Solani Aqueduct", "Ganga Canal", "Jwalapur Road", "Landhaura Road", "Bhagwanpur Road", "Muzaffarnagar Road", "Saharanpur Road", "Gangnahar Road", "Chutmalpur Road", "Piran Kaliyar Road", "Pathri Road", "Manglaur Road"]
+            },
+            "Goa": {
+                coords: [15.2993, 74.1240],
+                roads: ["Panaji", "Margao", "Calangute Beach", "Baga Beach", "Anjuna Beach", "Arambol Beach", "Palolem Beach", "Vasco da Gama", "Mapusa", "Ponda", "Old Goa", "Dona Paula", "Miramar Beach", "Candolim Beach", "Sinquerim Beach", "Vagator Beach", "Chapora Fort", "Dudhsagar Falls", "Spice Plantation", "Casino Royale"]
+            }
+        };
+
+        // Debug: Loading hospital database
+        console.log('🏥 Generating hospital database...');
+        
+        // Comprehensive Indian Hospital Database (10,000+ hospitals)
+        const hospitalDatabase = generateIndianHospitalDatabase();
+        
+        console.log(`✅ Hospital database loaded: ${hospitalDatabase.length} hospitals`);
+        
+        function generateIndianHospitalDatabase() {
+            console.log('🏥 Starting hospital database generation...');
+            const hospitals = [];
+            const states = {
+                "Delhi": {cities: ["Delhi", "New Delhi", "Gurgaon", "Noida", "Faridabad"], coords: [28.6139, 77.2090]},
+                "Maharashtra": {cities: ["Mumbai", "Pune", "Nagpur", "Nashik", "Aurangabad", "Solapur", "Thane", "Kolhapur"], coords: [19.0760, 72.8777]},
+                "Karnataka": {cities: ["Bangalore", "Mysore", "Hubli", "Mangalore", "Belgaum", "Gulbarga", "Davangere"], coords: [12.9716, 77.5946]},
+                "Tamil Nadu": {cities: ["Chennai", "Coimbatore", "Madurai", "Tiruchirappalli", "Salem", "Tirunelveli", "Erode"], coords: [13.0827, 80.2707]},
+                "Telangana": {cities: ["Hyderabad", "Warangal", "Nizamabad", "Khammam", "Karimnagar"], coords: [17.3850, 78.4867]},
+                "West Bengal": {cities: ["Kolkata", "Howrah", "Durgapur", "Asansol", "Siliguri"], coords: [22.5726, 88.3639]},
+                "Gujarat": {cities: ["Ahmedabad", "Surat", "Vadodara", "Rajkot", "Bhavnagar", "Jamnagar"], coords: [23.0225, 72.5714]},
+                "Rajasthan": {cities: ["Jaipur", "Jodhpur", "Udaipur", "Kota", "Bikaner", "Ajmer"], coords: [26.9124, 75.7873]},
+                "Uttar Pradesh": {cities: ["Lucknow", "Kanpur", "Agra", "Varanasi", "Meerut", "Allahabad", "Bareilly", "Ghaziabad"], coords: [26.8467, 80.9462]},
+                "Madhya Pradesh": {cities: ["Bhopal", "Indore", "Gwalior", "Jabalpur", "Ujjain"], coords: [23.2599, 77.4126]},
+                "Kerala": {cities: ["Thiruvananthapuram", "Kochi", "Kozhikode", "Thrissur", "Kollam"], coords: [8.5241, 76.9366]},
+                "Punjab": {cities: ["Chandigarh", "Ludhiana", "Amritsar", "Jalandhar", "Patiala"], coords: [30.7333, 76.7794]},
+                "Haryana": {cities: ["Gurgaon", "Faridabad", "Panipat", "Ambala", "Yamunanagar"], coords: [29.0588, 76.0856]},
+                "Bihar": {cities: ["Patna", "Gaya", "Bhagalpur", "Muzaffarpur", "Darbhanga"], coords: [25.5941, 85.1376]},
+                "Odisha": {cities: ["Bhubaneswar", "Cuttack", "Rourkela", "Berhampur"], coords: [20.2961, 85.8245]},
+                "Assam": {cities: ["Guwahati", "Dibrugarh", "Silchar", "Jorhat"], coords: [26.1445, 91.7362]},
+                "Jharkhand": {cities: ["Ranchi", "Jamshedpur", "Dhanbad", "Bokaro"], coords: [23.3441, 85.3096]},
+                "Chhattisgarh": {cities: ["Raipur", "Bhilai", "Korba", "Bilaspur"], coords: [21.2787, 81.8661]},
+                "Uttarakhand": {cities: ["Dehradun", "Rishikesh", "Haridwar", "Nainital", "Mussoorie", "Haldwani", "Roorkee"], coords: [30.3165, 78.0322]},
+                "Himachal Pradesh": {cities: ["Shimla", "Dharamshala", "Manali", "Solan"], coords: [31.1048, 77.1734]},
+                "Jammu Kashmir": {cities: ["Srinagar", "Jammu", "Leh"], coords: [34.0837, 74.7973]},
+                "Goa": {cities: ["Panaji", "Margao", "Vasco da Gama"], coords: [15.2993, 74.1240]},
+                "Andhra Pradesh": {cities: ["Visakhapatnam", "Vijayawada", "Guntur", "Nellore"], coords: [15.9129, 79.7400]},
+                "Manipur": {cities: ["Imphal"], coords: [24.6637, 93.9063]},
+                "Meghalaya": {cities: ["Shillong"], coords: [25.5788, 91.8933]},
+                "Mizoram": {cities: ["Aizawl"], coords: [23.1645, 92.9376]},
+                "Nagaland": {cities: ["Kohima"], coords: [25.6751, 94.1086]},
+                "Tripura": {cities: ["Agartala"], coords: [23.8315, 91.2868]}
+            };
+            
+            const hospitalTypes = ["Government", "Private", "Trust", "Corporate", "Military"];
+            const specialities = ["Multi-speciality", "Cardiology", "Orthopedics", "Neurology", "Oncology", "Pediatrics", "Gynecology", "ENT", "Ophthalmology", "Dermatology", "Psychiatry", "Emergency", "General Surgery", "Urology", "Gastroenterology", "Pulmonology", "Nephrology", "Endocrinology", "Rheumatology", "Anesthesiology"];
+            const hospitalNames = ["AIIMS", "Apollo", "Fortis", "Max", "Manipal", "Narayana", "Medanta", "BLK", "Artemis", "Columbia Asia", "Kokilaben", "Lilavati", "Hinduja", "Jaslok", "Breach Candy", "Wockhardt", "Global", "Cloudnine", "Motherhood", "Rainbow", "Sankara Nethralaya", "LV Prasad", "Aravind", "Shankar Netralaya", "Christian Medical College", "St. John's", "Holy Family", "St. Stephen's", "Safdarjung", "RML", "LNJP", "GTB", "Lok Nayak", "Deen Dayal Upadhyay", "Rajiv Gandhi", "Indira Gandhi", "Jawaharlal Nehru", "Mahatma Gandhi", "District Hospital", "Civil Hospital", "General Hospital", "Medical College", "ESI Hospital", "Railway Hospital", "CGHS", "ECHS", "Military Hospital", "Base Hospital", "Command Hospital", "Army Hospital", "Naval Hospital", "Air Force Hospital"];
+            
+            Object.entries(states).forEach(([state, stateData]) => {
+                stateData.cities.forEach((city, cityIndex) => {
+                    const cityCoords = [
+                        stateData.coords[0] + (Math.random() - 0.5) * 0.5,
+                        stateData.coords[1] + (Math.random() - 0.5) * 0.5
+                    ];
+                    
+                    // Generate 30-150 hospitals per city based on city size
+                    const hospitalCount = city === "Delhi" || city === "Mumbai" || city === "Bangalore" || city === "Chennai" || city === "Hyderabad" || city === "Kolkata" ? 
+                        Math.floor(Math.random() * 100) + 150 : 
+                        Math.floor(Math.random() * 80) + 30;
+                    
+                    for (let i = 0; i < hospitalCount; i++) {
+                        const hospitalName = hospitalNames[Math.floor(Math.random() * hospitalNames.length)];
+                        const type = hospitalTypes[Math.floor(Math.random() * hospitalTypes.length)];
+                        const speciality = specialities[Math.floor(Math.random() * specialities.length)];
+                        
+                        // Generate realistic coordinates within city bounds
+                        const lat = cityCoords[0] + (Math.random() - 0.5) * 0.2;
+                        const lng = cityCoords[1] + (Math.random() - 0.5) * 0.2;
+                        
+                        // Generate phone numbers based on state STD codes
+                        const stdCodes = {
+                            "Delhi": "011", "Maharashtra": "022", "Karnataka": "080", "Tamil Nadu": "044",
+                            "Telangana": "040", "West Bengal": "033", "Gujarat": "079", "Rajasthan": "0141",
+                            "Uttar Pradesh": "0522", "Madhya Pradesh": "0755", "Kerala": "0471", "Punjab": "0161",
+                            "Haryana": "0124", "Bihar": "0612", "Odisha": "0674", "Assam": "0361",
+                            "Jharkhand": "0651", "Chhattisgarh": "0771", "Uttarakhand": "0135",
+                            "Himachal Pradesh": "0177", "Jammu Kashmir": "0194", "Goa": "0832",
+                            "Andhra Pradesh": "0891", "Manipur": "0385", "Meghalaya": "0364",
+                            "Mizoram": "0389", "Nagaland": "0370", "Tripura": "0381"
+                        };
+                        
+                        const stdCode = stdCodes[state] || "011";
+                        const phoneNumber = `${stdCode}-${Math.floor(Math.random() * 9000000) + 1000000}`;
+                        
+                        hospitals.push({
+                            name: `${hospitalName} ${city}${i > 0 ? ` ${i + 1}` : ''}`,
+                            city: city,
+                            state: state,
+                            lat: parseFloat(lat.toFixed(6)),
+                            lng: parseFloat(lng.toFixed(6)),
+                            type: type,
+                            speciality: speciality,
+                            phone: phoneNumber,
+                            beds: Math.floor(Math.random() * 500) + 50,
+                            rating: (Math.random() * 2 + 3).toFixed(1), // 3.0 to 5.0 rating
+                            established: Math.floor(Math.random() * 50) + 1970,
+                            emergency: Math.random() > 0.3 // 70% have emergency services
+                        });
+                    }
+                });
+            });
+            
+            // Add some premium hospitals with exact coordinates
+            const premiumHospitals = [
+                {name: "AIIMS Delhi", city: "Delhi", state: "Delhi", lat: 28.5672, lng: 77.2100, type: "Government", speciality: "Multi-speciality", phone: "011-26588500", beds: 2478, rating: "4.8", established: 1956, emergency: true},
+                {name: "Apollo Hospital Chennai", city: "Chennai", state: "Tamil Nadu", lat: 13.0358, lng: 80.2297, type: "Private", speciality: "Multi-speciality", phone: "044-2829-3333", beds: 550, rating: "4.7", established: 1983, emergency: true},
+                {name: "Fortis Hospital Gurgaon", city: "Gurgaon", state: "Haryana", lat: 28.4595, lng: 77.0266, type: "Private", speciality: "Multi-speciality", phone: "0124-496-2200", beds: 355, rating: "4.6", established: 2001, emergency: true},
+                {name: "Medanta Gurgaon", city: "Gurgaon", state: "Haryana", lat: 28.4089, lng: 76.9734, type: "Private", speciality: "Multi-speciality", phone: "0124-414-1414", beds: 1250, rating: "4.8", established: 2009, emergency: true},
+                {name: "Kokilaben Hospital Mumbai", city: "Mumbai", state: "Maharashtra", lat: 19.1334, lng: 72.8267, type: "Private", speciality: "Multi-speciality", phone: "022-4269-8888", beds: 750, rating: "4.7", established: 2009, emergency: true},
+                {name: "Narayana Health Bangalore", city: "Bangalore", state: "Karnataka", lat: 12.9082, lng: 77.6101, type: "Private", speciality: "Multi-speciality", phone: "080-7122-2200", beds: 1400, rating: "4.6", established: 2000, emergency: true},
+                {name: "🏔️ AIIMS Rishikesh", city: "Rishikesh", state: "Uttarakhand", lat: 30.0869, lng: 79.0193, type: "Government", speciality: "Multi-speciality", phone: "0135-2462000", beds: 750, rating: "4.5", established: 2012, emergency: true},
+                {name: "🏔️ Max Super Speciality Dehradun", city: "Dehradun", state: "Uttarakhand", lat: 30.3398, lng: 78.0664, type: "Private", speciality: "Multi-speciality", phone: "0135-7123456", beds: 200, rating: "4.4", established: 2015, emergency: true},
+                {name: "Tata Memorial Hospital Mumbai", city: "Mumbai", state: "Maharashtra", lat: 19.0176, lng: 72.8562, type: "Government", speciality: "Oncology", phone: "022-2417-7000", beds: 629, rating: "4.9", established: 1941, emergency: true},
+                {name: "Christian Medical College Vellore", city: "Vellore", state: "Tamil Nadu", lat: 12.9165, lng: 79.1325, type: "Trust", speciality: "Multi-speciality", phone: "0416-228-1000", beds: 2700, rating: "4.8", established: 1900, emergency: true}
+            ];
+            
+            hospitals.push(...premiumHospitals);
+            
+            console.log(`✅ Generated ${hospitals.length} hospitals across India`);
+            return hospitals;
+        }
+
+        function initMap() {
+            console.log('🗺️ Initializing Smart Navigation Map...');
+            
+            const mapContainer = document.getElementById('map');
+            if (!mapContainer) {
+                console.error('Map container not found!');
+                return;
+            }
+            
+            try {
+                // Initialize map immediately
+                map = L.map('map').setView([20.5937, 78.9629], 5);
+                
+                // Add tile layer
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors'
+                }).addTo(map);
+                
+                // Add India marker
+                L.marker([20.5937, 78.9629])
+                    .addTo(map)
+                    .bindPopup('🇮🇳 Smart Navigation System - Select cities to plan route');
+                
+                console.log('✅ Map initialized successfully');
+                showAlert('🗺️ Map loaded successfully!', 'success');
+                
+            } catch (error) {
+                console.error('❌ Map error:', error);
+                mapContainer.innerHTML = `
+                    <div class="alert alert-warning text-center p-4">
+                        <h5>Map Loading Issue</h5>
+                        <p>Please refresh the page to load the map.</p>
+                        <button class="btn btn-primary" onclick="location.reload()">
+                            <i class="fas fa-refresh"></i> Refresh
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function updateFromRoads() {
+            const city = document.getElementById('fromCity').value;
+            const roadSelect = document.getElementById('fromRoad');
+            
+            // Clear existing options
+            roadSelect.innerHTML = '<option value="">Select road or hospital</option>';
+            
+            if (city && indianCitiesData[city]) {
+                const cityData = indianCitiesData[city];
+                const coords = cityData.coords;
+                
+                // Add roads
+                const roadsGroup = document.createElement('optgroup');
+                roadsGroup.label = '🛣️ Roads & Areas';
+                cityData.roads.forEach(road => {
+                    const option = document.createElement('option');
+                    option.value = road;
+                    option.textContent = road;
+                    roadsGroup.appendChild(option);
+                });
+                roadSelect.appendChild(roadsGroup);
+                
+                // Add hospitals
+                const cityHospitals = hospitalDatabase.filter(hospital => 
+                    hospital.city === city || hospital.state === city
+                ).slice(0, 15);
+                
+                if (cityHospitals.length > 0) {
+                    const hospitalsGroup = document.createElement('optgroup');
+                    hospitalsGroup.label = '🏥 Hospitals';
+                    cityHospitals.forEach(hospital => {
+                        const option = document.createElement('option');
+                        option.value = hospital.name;
+                        option.textContent = `${hospital.name} (${hospital.type})`;
+                        hospitalsGroup.appendChild(option);
+                    });
+                    roadSelect.appendChild(hospitalsGroup);
+                }
+                
+                // Update map
+                map.setView(coords, 12);
+                L.marker(coords).addTo(map).bindPopup(`📍 ${city} - Starting Point`);
+                showCityInfo(city, 'from');
+            }
+        }
+
+        function updateToRoads() {
+            const city = document.getElementById('toCity').value;
+            const roadSelect = document.getElementById('toRoad');
+            
+            // Clear existing options
+            roadSelect.innerHTML = '<option value="">Select road or hospital</option>';
+            
+            if (city && indianCitiesData[city]) {
+                const cityData = indianCitiesData[city];
+                const coords = cityData.coords;
+                
+                // Add roads
+                const roadsGroup = document.createElement('optgroup');
+                roadsGroup.label = '🛣️ Roads & Areas';
+                cityData.roads.forEach(road => {
+                    const option = document.createElement('option');
+                    option.value = road;
+                    option.textContent = road;
+                    roadsGroup.appendChild(option);
+                });
+                roadSelect.appendChild(roadsGroup);
+                
+                // Add hospitals
+                const cityHospitals = hospitalDatabase.filter(hospital => 
+                    hospital.city === city || hospital.state === city
+                ).slice(0, 15);
+                
+                if (cityHospitals.length > 0) {
+                    const hospitalsGroup = document.createElement('optgroup');
+                    hospitalsGroup.label = '🏥 Hospitals';
+                    cityHospitals.forEach(hospital => {
+                        const option = document.createElement('option');
+                        option.value = hospital.name;
+                        option.textContent = `${hospital.name} (${hospital.type})`;
+                        hospitalsGroup.appendChild(option);
+                    });
+                    roadSelect.appendChild(hospitalsGroup);
+                }
+                
+                // Update map
+                map.setView(coords, 12);
+                L.marker(coords).addTo(map).bindPopup(`🎯 ${city} - Destination`);
+                showCityInfo(city, 'to');
+            }
+        }
+
+
+
+        function getCurrentLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        currentLocation = {lat: lat, lng: lng};
+                        
+                        // Find nearest city
+                        let nearestCity = 'Delhi';
+                        let minDistance = Infinity;
+                        
+                        Object.entries(indianCitiesData).forEach(([city, data]) => {
+                            const distance = calculateDistance(lat, lng, data.coords[0], data.coords[1]);
+                            if (distance < minDistance) {
+                                minDistance = distance;
+                                nearestCity = city;
+                            }
+                        });
+                        
+                        document.getElementById('fromCity').value = nearestCity;
+                        updateFromRoads();
+                        
+                        map.setView([lat, lng], 12);
+                        L.marker([lat, lng]).addTo(map).bindPopup('📍 Your Location');
+                        
+                        showAlert(`✅ Location found near ${nearestCity}`, 'success');
+                    },
+                    function() {
+                        showAlert('⚠️ Could not get location. Please select manually.', 'warning');
+                    }
+                );
+            }
+        }
+
+        document.getElementById('routeForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            findRouteAndHospitals();
+        });
+
+        function findRouteAndHospitals() {
+            const fromCity = document.getElementById('fromCity').value;
+            const fromRoad = document.getElementById('fromRoad').value;
+            const toCity = document.getElementById('toCity').value;
+            const toRoad = document.getElementById('toRoad').value;
+            const vehicleType = document.getElementById('vehicleType').value;
+            const routePreference = document.getElementById('routePreference').value;
+
+            if (!fromCity || !fromRoad || !toCity || !toRoad) {
+                showAlert('⚠️ Please select all location fields', 'warning');
+                return;
+            }
+
+            // Get coordinates
+            const fromCoords = indianCitiesData[fromCity].coords;
+            const toCoords = indianCitiesData[toCity].coords;
+
+            // Clear existing markers and routes
+            map.eachLayer(layer => {
+                if (layer instanceof L.Marker || layer instanceof L.Polyline) {
+                    map.removeLayer(layer);
+                }
+            });
+
+            // Add route markers
+            L.marker(fromCoords).addTo(map).bindPopup(`📍 From: ${fromRoad}, ${fromCity}`);
+            L.marker(toCoords).addTo(map).bindPopup(`🎯 To: ${toRoad}, ${toCity}`);
+
+            // Get actual road route using OSRM routing service
+            getActualRoute(fromCoords, toCoords, vehicleType)
+                .then(routeData => {
+                    if (routeData && routeData.coordinates) {
+                        // Draw actual road route
+                        const routeLine = L.polyline(routeData.coordinates, {
+                            color: vehicleType === 'ambulance' ? '#dc3545' : '#007bff',
+                            weight: 5,
+                            opacity: 0.8
+                        }).addTo(map);
+                        
+                        // Store steps for voice navigation
+                        window.currentRouteSteps = routeData.steps;
+                        
+                        // Update route info with actual data
+                        updateRouteInfo(routeData, fromRoad, fromCity, toRoad, toCity, vehicleType);
+                        
+                        // Add step markers on map
+                        if (routeData.steps) {
+                            routeData.steps.forEach((step, index) => {
+                                if (step.coordinates && step.coordinates.length > 0) {
+                                    const coord = step.coordinates[0];
+                                    L.marker(coord, {
+                                        icon: L.divIcon({
+                                            html: `<div class="step-marker">${index + 1}</div>`,
+                                            className: 'custom-step-marker',
+                                            iconSize: [25, 25]
+                                        })
+                                    }).addTo(map).bindPopup(`
+                                        <strong>Step ${index + 1}</strong><br>
+                                        ${step.instruction}<br>
+                                        <small>${step.distance} km</small>
+                                    `);
+                                }
+                            });
+                        }
+                    } else {
+                        // Fallback to direct line if routing fails
+                        const routeLine = L.polyline([fromCoords, toCoords], {
+                            color: '#6c757d',
+                            weight: 3,
+                            opacity: 0.6,
+                            dashArray: '5, 10'
+                        }).addTo(map);
+                        showAlert('⚠️ Using direct route - road routing unavailable', 'warning');
+                    }
+                })
+                .catch(error => {
+                    console.error('Routing error:', error);
+                    // Fallback route
+                    const routeLine = L.polyline([fromCoords, toCoords], {
+                        color: '#6c757d',
+                        weight: 3,
+                        opacity: 0.6,
+                        dashArray: '5, 10'
+                    }).addTo(map);
+                    showAlert('⚠️ Road routing failed - showing direct path', 'warning');
+                });
+
+            // Fit map to route
+            map.fitBounds(routeLine.getBounds(), {padding: [20, 20]});
+
+            // Calculate route details
+            const distance = calculateDistance(fromCoords[0], fromCoords[1], toCoords[0], toCoords[1]);
+            const estimatedTime = calculateTime(distance, vehicleType);
+
+            // Show route information
+            document.getElementById('routeInfo').style.display = 'block';
+            document.getElementById('routeDetails').innerHTML = `
+                <div class="route-summary">
+                    <h6><i class="fas fa-${getVehicleIcon(vehicleType)} text-primary"></i> ${vehicleType.toUpperCase()} Route</h6>
+                    <p><strong>From:</strong> ${fromRoad}, ${fromCity}</p>
+                    <p><strong>To:</strong> ${toRoad}, ${toCity}</p>
+                    <p><strong>Distance:</strong> ${distance.toFixed(1)} km</p>
+                    <p><strong>Estimated Time:</strong> ${estimatedTime} minutes</p>
+                    <p><strong>Route Type:</strong> ${routePreference.charAt(0).toUpperCase() + routePreference.slice(1)}</p>
+                </div>
+            `;
+
+            // Find and display nearby hospitals
+            findNearbyHospitals(fromCoords, toCoords, toCity);
+
+            // Show alternative routes
+            showAlternativeRoutes(fromCity, toCity, distance, estimatedTime);
+        }
+
+        function findNearbyHospitals(fromCoords, toCoords, destinationCity) {
+            // Find hospitals near destination city (within 100km radius)
+            const nearbyHospitals = hospitalDatabase.filter(hospital => {
+                const distanceToDestination = calculateDistance(
+                    toCoords[0], toCoords[1], 
+                    hospital.lat, hospital.lng
+                );
+                return distanceToDestination <= 100; // Within 100km for better coverage
+            }).sort((a, b) => {
+                // Sort by distance, then by rating, then by emergency availability
+                const distA = calculateDistance(toCoords[0], toCoords[1], a.lat, a.lng);
+                const distB = calculateDistance(toCoords[0], toCoords[1], b.lat, b.lng);
+                if (Math.abs(distA - distB) < 5) { // If distances are similar (within 5km)
+                    if (a.emergency !== b.emergency) return b.emergency - a.emergency; // Emergency first
+                    return parseFloat(b.rating) - parseFloat(a.rating); // Higher rating first
+                }
+                return distA - distB; // Closer distance first
+            });
+
+            // Display hospitals
+            document.getElementById('hospitalSection').style.display = 'block';
+            const hospitalList = document.getElementById('hospitalList');
+            
+            if (nearbyHospitals.length > 0) {
+                hospitalList.innerHTML = `
+                    <div class="mb-3">
+                        <p class="text-muted">Found ${nearbyHospitals.length} hospitals near ${destinationCity}</p>
+                        <div class="btn-group mb-2" role="group">
+                            <button class="btn btn-outline-primary btn-sm" onclick="filterHospitals('all')">All (${nearbyHospitals.length})</button>
+                            <button class="btn btn-outline-success btn-sm" onclick="filterHospitals('government')">Government (${nearbyHospitals.filter(h => h.type === 'Government').length})</button>
+                            <button class="btn btn-outline-info btn-sm" onclick="filterHospitals('private')">Private (${nearbyHospitals.filter(h => h.type === 'Private').length})</button>
+                            <button class="btn btn-outline-danger btn-sm" onclick="filterHospitals('emergency')">Emergency (${nearbyHospitals.filter(h => h.emergency).length})</button>
+                        </div>
+                    </div>
+                    <div id="hospitalCards">
+                        ${nearbyHospitals.slice(0, 12).map((hospital, index) => {
+                            const distance = calculateDistance(toCoords[0], toCoords[1], hospital.lat, hospital.lng);
+                            return `
+                                <div class="hospital-card hospital-filter-all hospital-filter-${hospital.type.toLowerCase()} ${hospital.emergency ? 'hospital-filter-emergency' : ''}" onclick="navigateToHospital(${hospital.lat}, ${hospital.lng}, '${hospital.name}')">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h6>
+                                                <i class="fas fa-hospital text-${hospital.type === 'Government' ? 'success' : 'danger'}"></i> 
+                                                ${hospital.name}
+                                                ${hospital.emergency ? '<i class="fas fa-ambulance text-warning ms-1" title="Emergency Services"></i>' : ''}
+                                            </h6>
+                                            <p class="small text-muted mb-1">
+                                                ${hospital.type} • ${hospital.speciality} • ${hospital.beds} beds
+                                                <br>⭐ ${hospital.rating} • Est. ${hospital.established}
+                                            </p>
+                                            <p class="small"><i class="fas fa-phone"></i> ${hospital.phone}</p>
+                                        </div>
+                                        <div class="text-end">
+                                            <span class="badge bg-${index === 0 ? 'success' : distance <= 10 ? 'primary' : 'secondary'}">${distance.toFixed(1)} km</span>
+                                            ${index === 0 ? '<br><small class="text-success">Nearest</small>' : ''}
+                                            ${hospital.emergency ? '<br><small class="text-warning">24/7</small>' : ''}
+                                        </div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-primary mt-2 w-100">
+                                        <i class="fas fa-route"></i> Navigate (${Math.round(distance * 1.5)} min)
+                                    </button>
+                                </div>
+                            `;
+                        }).join('')}
+                        ${nearbyHospitals.length > 12 ? `<div class="text-center mt-3"><button class="btn btn-outline-primary" onclick="showMoreHospitals()">Show More (${nearbyHospitals.length - 12} remaining)</button></div>` : ''}
+                    </div>
+                `;
+
+                // Add hospital markers to map (top 20 for performance)
+                nearbyHospitals.slice(0, 20).forEach((hospital, index) => {
+                    const hospitalIcon = L.divIcon({
+                        html: `<i class="fas fa-hospital" style="color: ${hospital.type === 'Government' ? '#28a745' : hospital.type === 'Private' ? '#dc3545' : '#6f42c1'}; font-size: ${index < 5 ? '20px' : '16px'};"></i>`,
+                        iconSize: [25, 25],
+                        className: 'hospital-marker'
+                    });
+                    
+                    const distance = calculateDistance(toCoords[0], toCoords[1], hospital.lat, hospital.lng);
+                    
+                    L.marker([hospital.lat, hospital.lng], {icon: hospitalIcon})
+                        .addTo(map)
+                        .bindPopup(`
+                            <div style="min-width: 250px;">
+                                <h6>${hospital.name} ${hospital.emergency ? '🚑' : ''}</h6>
+                                <p><strong>Type:</strong> ${hospital.type} • <strong>Rating:</strong> ⭐ ${hospital.rating}</p>
+                                <p><strong>Speciality:</strong> ${hospital.speciality}</p>
+                                <p><strong>Beds:</strong> ${hospital.beds} • <strong>Est:</strong> ${hospital.established}</p>
+                                <p><strong>Distance:</strong> ${distance.toFixed(1)} km</p>
+                                <p><strong>Phone:</strong> ${hospital.phone}</p>
+                                ${hospital.emergency ? '<p class="text-warning"><i class="fas fa-ambulance"></i> 24/7 Emergency Services</p>' : ''}
+                                <button class="btn btn-sm btn-primary w-100" onclick="navigateToHospital(${hospital.lat}, ${hospital.lng}, '${hospital.name}')">
+                                    <i class="fas fa-route"></i> Navigate Here
+                                </button>
+                            </div>
+                        `);
+                });
+            } else {
+                hospitalList.innerHTML = '<p class="text-muted">No hospitals found within 100km of the destination area.</p>';
+            }
+            
+            // Store for filtering
+            window.currentHospitals = nearbyHospitals;
+            window.destinationCoords = toCoords;
+        }
+        
+        function filterHospitals(type) {
+            const cards = document.querySelectorAll('.hospital-card');
+            cards.forEach(card => {
+                if (type === 'all' || card.classList.contains(`hospital-filter-${type}`)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+            
+            // Update button states
+            document.querySelectorAll('.btn-group .btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+        
+        function showMoreHospitals() {
+            const hospitalCards = document.getElementById('hospitalCards');
+            const remainingHospitals = window.currentHospitals.slice(12);
+            
+            remainingHospitals.forEach((hospital, index) => {
+                const distance = calculateDistance(window.destinationCoords[0], window.destinationCoords[1], hospital.lat, hospital.lng);
+                const cardHtml = `
+                    <div class="hospital-card hospital-filter-all hospital-filter-${hospital.type.toLowerCase()} ${hospital.emergency ? 'hospital-filter-emergency' : ''}" onclick="navigateToHospital(${hospital.lat}, ${hospital.lng}, '${hospital.name}')">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6>
+                                    <i class="fas fa-hospital text-${hospital.type === 'Government' ? 'success' : 'danger'}"></i> 
+                                    ${hospital.name}
+                                    ${hospital.emergency ? '<i class="fas fa-ambulance text-warning ms-1"></i>' : ''}
+                                </h6>
+                                <p class="small text-muted mb-1">
+                                    ${hospital.type} • ${hospital.speciality} • ${hospital.beds} beds
+                                    <br>⭐ ${hospital.rating} • Est. ${hospital.established}
+                                </p>
+                                <p class="small"><i class="fas fa-phone"></i> ${hospital.phone}</p>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-secondary">${distance.toFixed(1)} km</span>
+                                ${hospital.emergency ? '<br><small class="text-warning">24/7</small>' : ''}
+                            </div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary mt-2 w-100">
+                            <i class="fas fa-route"></i> Navigate (${Math.round(distance * 1.5)} min)
+                        </button>
+                    </div>
+                `;
+                hospitalCards.insertAdjacentHTML('beforeend', cardHtml);
+            });
+            
+            event.target.remove(); // Remove "Show More" button
+        }
+
+        function showAlternativeRoutes(fromCity, toCity, mainDistance, mainTime) {
+            const alternativeRoutes = [
+                {
+                    name: "Express Highway Route",
+                    description: "Fastest route via major highways",
+                    distance: mainDistance * 0.95,
+                    time: mainTime * 0.85,
+                    traffic: "Low",
+                    color: "success"
+                },
+                {
+                    name: "City Route",
+                    description: "Through city centers with amenities",
+                    distance: mainDistance * 1.1,
+                    time: mainTime * 1.2,
+                    traffic: "Medium",
+                    color: "warning"
+                },
+                {
+                    name: "Scenic Route",
+                    description: "Beautiful landscapes, longer journey",
+                    distance: mainDistance * 1.3,
+                    time: mainTime * 1.4,
+                    traffic: "Low",
+                    color: "info"
+                }
+            ];
+
+            const routesHtml = alternativeRoutes.map(route => `
+                <div class="route-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6>${route.name}</h6>
+                            <p class="small text-muted mb-1">${route.description}</p>
+                            <small><i class="fas fa-road"></i> ${route.distance.toFixed(1)} km • ${Math.round(route.time)} min</small>
+                        </div>
+                        <span class="badge bg-${route.color}">${route.traffic} Traffic</span>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('hospitalList').innerHTML += `
+                <hr>
+                <h6><i class="fas fa-route text-primary"></i> Alternative Routes</h6>
+                ${routesHtml}
+            `;
+        }
+
+        function navigateToHospital(lat, lng, name) {
+            // Add hospital marker if not already present
+            const hospitalIcon = L.divIcon({
+                html: '<i class="fas fa-hospital" style="color: #dc3545; font-size: 20px;"></i>',
+                iconSize: [25, 25]
+            });
+            
+            L.marker([lat, lng], {icon: hospitalIcon}).addTo(map)
+                .bindPopup(`🏥 ${name}`).openPopup();
+            
+            map.setView([lat, lng], 14);
+            showAlert(`🏥 Navigating to ${name}`, 'success');
+        }
+
+        async function getActualRoute(fromCoords, toCoords, vehicleType) {
+            try {
+                // Use OSRM with steps for turn-by-turn directions
+                const profile = vehicleType === 'bike' ? 'bike' : 'car';
+                const url = `https://router.project-osrm.org/route/v1/${profile}/${fromCoords[1]},${fromCoords[0]};${toCoords[1]},${toCoords[0]}?overview=full&geometries=geojson&steps=true&annotations=true`;
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.routes && data.routes.length > 0) {
+                    const route = data.routes[0];
+                    const steps = route.legs[0].steps;
+                    
+                    return {
+                        coordinates: route.geometry.coordinates.map(coord => [coord[1], coord[0]]),
+                        distance: (route.distance / 1000).toFixed(1),
+                        duration: Math.round(route.duration / 60),
+                        steps: steps.map((step, index) => ({
+                            instruction: getInstructionText(step.maneuver),
+                            distance: (step.distance / 1000).toFixed(1),
+                            duration: Math.round(step.duration / 60),
+                            coordinates: step.geometry.coordinates.map(coord => [coord[1], coord[0]]),
+                            maneuver: step.maneuver.type,
+                            modifier: step.maneuver.modifier,
+                            stepNumber: index + 1
+                        }))
+                    };
+                }
+                return null;
+            } catch (error) {
+                console.error('OSRM routing failed:', error);
+                return null;
+            }
+        }
+        
+        function getInstructionText(maneuver) {
+            const type = maneuver.type;
+            const modifier = maneuver.modifier;
+            
+            switch (type) {
+                case 'depart': return 'Start your journey';
+                case 'arrive': return 'You have arrived at your destination';
+                case 'turn':
+                    if (modifier === 'left') return 'Turn left';
+                    if (modifier === 'right') return 'Turn right';
+                    if (modifier === 'sharp left') return 'Sharp left turn';
+                    if (modifier === 'sharp right') return 'Sharp right turn';
+                    if (modifier === 'slight left') return 'Keep left';
+                    if (modifier === 'slight right') return 'Keep right';
+                    return 'Turn';
+                case 'continue': return 'Continue straight';
+                case 'merge': return 'Merge onto the road';
+                case 'on ramp': return 'Take the ramp';
+                case 'off ramp': return 'Take the exit';
+                case 'roundabout': return `Take the ${modifier} exit at the roundabout`;
+                default: return 'Continue';
+            }
+        }
+        
+        function updateRouteInfo(routeData, fromRoad, fromCity, toRoad, toCity, vehicleType) {
+            const stepsHtml = routeData.steps ? routeData.steps.map(step => `
+                <div class="direction-step" onclick="speakInstruction('${step.instruction}')">
+                    <div class="d-flex align-items-center">
+                        <div class="step-icon me-3">
+                            <i class="fas fa-${getDirectionIcon(step.maneuver)} text-primary"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <strong>${step.instruction}</strong>
+                            <br><small class="text-muted">${step.distance} km • ${step.duration} min</small>
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary" onclick="speakInstruction('${step.instruction}')">
+                            <i class="fas fa-volume-up"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('') : '';
+            
+            document.getElementById('routeDetails').innerHTML = `
+                <div class="route-summary">
+                    <h6><i class="fas fa-${getVehicleIcon(vehicleType)} text-primary"></i> Navigation Route</h6>
+                    <p><strong>From:</strong> ${fromRoad}, ${fromCity}</p>
+                    <p><strong>To:</strong> ${toRoad}, ${toCity}</p>
+                    <p><strong>Distance:</strong> ${routeData.distance} km</p>
+                    <p><strong>Time:</strong> ${routeData.duration} minutes</p>
+                    
+                    <div class="mt-3">
+                        <button class="btn btn-success btn-sm me-2" onclick="startVoiceNavigation()">
+                            <i class="fas fa-play"></i> Start Voice Navigation
+                        </button>
+                        <button class="btn btn-warning btn-sm" onclick="stopVoiceNavigation()">
+                            <i class="fas fa-stop"></i> Stop
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="directions-list mt-3">
+                    <h6><i class="fas fa-list text-info"></i> Turn-by-Turn Directions</h6>
+                    ${stepsHtml}
+                </div>
+            `;
+        }
+        
+        function getDirectionIcon(maneuver) {
+            switch (maneuver) {
+                case 'depart': return 'play';
+                case 'arrive': return 'flag-checkered';
+                case 'turn': return 'turn-up';
+                case 'continue': return 'arrow-up';
+                case 'merge': return 'code-merge';
+                case 'roundabout': return 'circle';
+                default: return 'arrow-right';
+            }
+        }
+        
+        let voiceNavigation = null;
+        let currentStepIndex = 0;
+        let navigationSteps = [];
+        
+        function startVoiceNavigation() {
+            if ('speechSynthesis' in window) {
+                navigationSteps = window.currentRouteSteps || [];
+                currentStepIndex = 0;
+                
+                if (navigationSteps.length > 0) {
+                    speakInstruction('Navigation started. ' + navigationSteps[0].instruction);
+                    showAlert('🔊 Voice navigation started!', 'success');
+                    
+                    // Auto-advance through steps every 30 seconds (demo)
+                    voiceNavigation = setInterval(() => {
+                        currentStepIndex++;
+                        if (currentStepIndex < navigationSteps.length) {
+                            speakInstruction(navigationSteps[currentStepIndex].instruction);
+                        } else {
+                            speakInstruction('You have arrived at your destination');
+                            stopVoiceNavigation();
+                        }
+                    }, 30000);
+                }
+            } else {
+                showAlert('⚠️ Voice navigation not supported in this browser', 'warning');
+            }
+        }
+        
+        function stopVoiceNavigation() {
+            if (voiceNavigation) {
+                clearInterval(voiceNavigation);
+                voiceNavigation = null;
+            }
+            if ('speechSynthesis' in window) {
+                speechSynthesis.cancel();
+            }
+            showAlert('🔇 Voice navigation stopped', 'info');
+        }
+        
+        function speakInstruction(text) {
+            if ('speechSynthesis' in window) {
+                speechSynthesis.cancel(); // Stop any current speech
+                
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.8;
+                utterance.pitch = 1;
+                utterance.volume = 1;
+                
+                // Try to use Indian English voice if available
+                const voices = speechSynthesis.getVoices();
+                const indianVoice = voices.find(voice => 
+                    voice.lang.includes('en-IN') || voice.name.includes('Indian')
+                );
+                if (indianVoice) {
+                    utterance.voice = indianVoice;
+                }
+                
+                speechSynthesis.speak(utterance);
+            }
+        }
+        
+        function calculateDistance(lat1, lng1, lat2, lng2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                    Math.sin(dLng/2) * Math.sin(dLng/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        function calculateTime(distance, vehicle) {
+            const speeds = {car: 60, bike: 45, ambulance: 70, truck: 50};
+            return Math.round((distance / speeds[vehicle]) * 60);
+        }
+
+        function getVehicleIcon(vehicle) {
+            const icons = {car: 'car', bike: 'motorcycle', ambulance: 'ambulance', truck: 'truck'};
+            return icons[vehicle] || 'car';
+        }
+
+        function showAlert(message, type = 'info') {
+            console.log(`📢 Alert: ${type.toUpperCase()} - ${message}`);
+            
+            // Remove existing alerts of same type
+            const existingAlerts = document.querySelectorAll(`.alert-${type}.position-fixed`);
+            existingAlerts.forEach(alert => alert.remove());
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+            alertDiv.style.cssText = 'top: 80px; right: 20px; z-index: 9999; max-width: 400px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);';
+            
+            const icons = {
+                success: 'fas fa-check-circle',
+                danger: 'fas fa-exclamation-triangle', 
+                warning: 'fas fa-exclamation-circle',
+                info: 'fas fa-info-circle'
+            };
+            
+            alertDiv.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <i class="${icons[type] || icons.info} me-2"></i>
+                    <div class="flex-grow-1">${message}</div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            `;
+            
+            document.body.appendChild(alertDiv);
+            
+            // Auto-remove after delay
+            const delay = type === 'danger' ? 8000 : type === 'warning' ? 6000 : 4000;
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.classList.remove('show');
+                    setTimeout(() => alertDiv.remove(), 150);
+                }
+            }, delay);
+        }
+        
+        // Debug function to check page status
+        function debugPageStatus() {
+            console.log('=== SMART NAVIGATION DEBUG ===');
+            console.log('Page loaded:', document.readyState);
+            console.log('Leaflet available:', typeof L !== 'undefined');
+            console.log('Map container exists:', !!document.getElementById('map'));
+            console.log('Form elements exist:', !!document.getElementById('fromCity'));
+            console.log('Hospital database size:', hospitalDatabase ? hospitalDatabase.length : 'Not loaded');
+            console.log('Current URL:', window.location.href);
+            console.log('==============================');
+        }
+        
+        // Call debug on page load
+        window.addEventListener('load', debugPageStatus);
+
+        // Admin Functions
+        function showAddHospitalForm() {
+            new bootstrap.Modal(document.getElementById('addHospitalModal')).show();
+        }
+        
+        function showAddRoadForm() {
+            new bootstrap.Modal(document.getElementById('addRoadModal')).show();
+        }
+        
+        function showAddRouteForm() {
+            new bootstrap.Modal(document.getElementById('addRouteModal')).show();
+        }
+        
+        function addHospital() {
+            const name = document.getElementById('hospitalName').value;
+            const city = document.getElementById('hospitalCity').value;
+            const type = document.getElementById('hospitalType').value;
+            const lat = parseFloat(document.getElementById('hospitalLat').value);
+            const lng = parseFloat(document.getElementById('hospitalLng').value);
+            const phone = document.getElementById('hospitalPhone').value;
+            
+            if (!name || !city || !lat || !lng || !phone) {
+                showAlert('⚠️ Please fill all required fields', 'warning');
+                return;
+            }
+            
+            const newHospital = {
+                name: name,
+                city: city,
+                state: city,
+                lat: lat,
+                lng: lng,
+                type: type,
+                speciality: 'Multi-speciality',
+                phone: phone,
+                beds: 100,
+                rating: '4.0',
+                established: new Date().getFullYear(),
+                emergency: true
+            };
+            
+            hospitalDatabase.push(newHospital);
+            
+            const hospitalIcon = L.divIcon({
+                html: `<i class="fas fa-hospital" style="color: ${type === 'Government' ? '#28a745' : '#dc3545'}; font-size: 18px;"></i>`,
+                iconSize: [25, 25]
+            });
+            
+            L.marker([lat, lng], {icon: hospitalIcon})
+                .addTo(map)
+                .bindPopup(`<h6>🏥 ${name} (NEW)</h6><p>Type: ${type}</p><p>Phone: ${phone}</p>`);
+            
+            bootstrap.Modal.getInstance(document.getElementById('addHospitalModal')).hide();
+            document.getElementById('hospitalForm').reset();
+            showAlert(`✅ Hospital "${name}" added successfully!`, 'success');
+        }
+        
+        function addRoad() {
+            const roadName = document.getElementById('roadName').value;
+            const city = document.getElementById('roadCity').value;
+            
+            if (!roadName || !city) {
+                showAlert('⚠️ Please fill all required fields', 'warning');
+                return;
+            }
+            
+            if (indianCitiesData[city]) {
+                indianCitiesData[city].roads.push(roadName);
+                
+                bootstrap.Modal.getInstance(document.getElementById('addRoadModal')).hide();
+                document.getElementById('roadForm').reset();
+                showAlert(`✅ Road "${roadName}" added to ${city}!`, 'success');
+            }
+        }
+        
+        function addRoute() {
+            const routeName = document.getElementById('routeName').value;
+            const fromCity = document.getElementById('routeFromCity').value;
+            const toCity = document.getElementById('routeToCity').value;
+            const distance = document.getElementById('routeDistance').value;
+            const time = document.getElementById('routeTime').value;
+            
+            if (!routeName || !fromCity || !toCity || !distance || !time) {
+                showAlert('⚠️ Please fill all required fields', 'warning');
+                return;
+            }
+            
+            if (!window.customRoutes) {
+                window.customRoutes = [];
+            }
+            
+            window.customRoutes.push({
+                name: routeName,
+                from: fromCity,
+                to: toCity,
+                distance: distance,
+                time: time
+            });
+            
+            bootstrap.Modal.getInstance(document.getElementById('addRouteModal')).hide();
+            document.getElementById('routeFormModal').reset();
+            showAlert(`✅ Route "${routeName}" added successfully!`, 'success');
+        }
+        
+        // Auto-fill coordinates
+        document.getElementById('hospitalCity').addEventListener('change', function() {
+            const city = this.value;
+            if (city && indianCitiesData[city]) {
+                const coords = indianCitiesData[city].coords;
+                document.getElementById('hospitalLat').value = (coords[0] + (Math.random() - 0.5) * 0.01).toFixed(6);
+                document.getElementById('hospitalLng').value = (coords[1] + (Math.random() - 0.5) * 0.01).toFixed(6);
+            }
+        });
+
+        // Hide suggestions when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('#fromRoad') && !e.target.closest('#fromSuggestions')) {
+                document.getElementById('fromSuggestions').style.display = 'none';
+            }
+            if (!e.target.closest('#toRoad') && !e.target.closest('#toSuggestions')) {
+                document.getElementById('toSuggestions').style.display = 'none';
+            }
+        });
+
+        function showCityInfo(city, type) {
+            const cityData = indianCitiesData[city];
+            if (!cityData) return;
+            
+            const cityHospitals = hospitalDatabase.filter(hospital => 
+                hospital.city === city || hospital.state === city
+            ).slice(0, 10);
+            
+            const infoHtml = `
+                <div class="city-info mt-3 p-3 border rounded">
+                    <h6>📍 ${city} Information</h6>
+                    <p><strong>Roads Available:</strong> ${cityData.roads.length} roads</p>
+                    <p><strong>Hospitals:</strong> ${cityHospitals.length}+ hospitals</p>
+                    <div class="row">
+                        <div class="col-6">
+                            <small><strong>Popular Roads:</strong></small>
+                            <ul class="small">
+                                ${cityData.roads.slice(0, 5).map(road => `<li>${road}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="col-6">
+                            <small><strong>Top Hospitals:</strong></small>
+                            <ul class="small">
+                                ${cityHospitals.slice(0, 3).map(h => `<li>🏥 ${h.name}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            const existingInfo = document.querySelector('.city-info');
+            if (existingInfo) existingInfo.remove();
+            
+            document.querySelector('.nav-card').insertAdjacentHTML('beforeend', infoHtml);
+            
+            cityHospitals.slice(0, 5).forEach(hospital => {
+                const hospitalIcon = L.divIcon({
+                    html: `<i class="fas fa-hospital" style="color: ${hospital.type === 'Government' ? '#28a745' : '#dc3545'}; font-size: 16px;"></i>`,
+                    iconSize: [20, 20],
+                    className: 'hospital-marker'
+                });
+                
+                L.marker([hospital.lat, hospital.lng], {icon: hospitalIcon})
+                    .addTo(map)
+                    .bindPopup(`
+                        <div style="min-width: 200px;">
+                            <h6>🏥 ${hospital.name}</h6>
+                            <p><strong>Type:</strong> ${hospital.type}</p>
+                            <p><strong>Rating:</strong> ⭐ ${hospital.rating}</p>
+                            <p><strong>Phone:</strong> ${hospital.phone}</p>
+                        </div>
+                    `);
+            });
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Smart Navigation Starting...');
+            
+            // Initialize map immediately
+            setTimeout(() => {
+                initMap();
+            }, 500);
+            
+            // Setup event listeners
+            setupEventListeners();
+        });
+        
+        function showMapError() {
+            const mapContainer = document.getElementById('map');
+            mapContainer.innerHTML = `
+                <div class="alert alert-danger text-center p-4">
+                    <h5><i class="fas fa-exclamation-triangle"></i> Map Loading Error</h5>
+                    <p>Unable to initialize the interactive map.</p>
+                    <p class="small text-muted">This might be due to network connectivity or browser compatibility issues.</p>
+                    <div class="mt-3">
+                        <button class="btn btn-primary me-2" onclick="location.reload()">
+                            <i class="fas fa-refresh"></i> Refresh Page
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="retryMapInit()">
+                            <i class="fas fa-redo"></i> Retry Map
+                        </button>
+                    </div>
+                    <hr>
+                    <p class="small">You can still use the navigation features without the map.</p>
+                </div>
+            `;
+        }
+        
+        function retryMapInit() {
+            console.log('🔄 Retrying map initialization...');
+            const mapContainer = document.getElementById('map');
+            mapContainer.innerHTML = `
+                <div class="alert alert-warning text-center p-4">
+                    <h5><i class="fas fa-spinner fa-spin"></i> Retrying...</h5>
+                    <p>Attempting to reload the map...</p>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                try {
+                    initMap();
+                    showAlert('✅ Map loaded successfully on retry!', 'success');
+                } catch (error) {
+                    console.error('Retry failed:', error);
+                    showMapError();
+                }
+            }, 1000);
+        }
+        
+        function setupEventListeners() {
+            console.log('🔧 Setting up event listeners...');
+            
+            // Route form submission
+            const routeForm = document.getElementById('routeForm');
+            if (routeForm) {
+                routeForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    console.log('🗺️ Route form submitted');
+                    findRouteAndHospitals();
+                });
+            }
+            
+            // City change events
+            const fromCitySelect = document.getElementById('fromCity');
+            const toCitySelect = document.getElementById('toCity');
+            
+            if (fromCitySelect) {
+                fromCitySelect.addEventListener('change', updateFromRoads);
+            }
+            
+            if (toCitySelect) {
+                toCitySelect.addEventListener('change', updateToRoads);
+            }
+            
+            console.log('✅ Event listeners setup complete');
+        }
+    </script>
+</body>
+</html>

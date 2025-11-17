@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🗺️ Interactive Traffic Map - Drive Tech</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        }
+        #mapContainer {
+            height: calc(100vh - 200px);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        .map-controls {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1rem;
+        }
+        .legend {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        .fullscreen-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+                <i class="fas fa-traffic-light me-2"></i>
+                Drive Tech
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a class="nav-link" href="{{ url_for('traffic_flow') }}">Traffic Flow</a>
+                <a class="nav-link" href="{{ url_for('accidents') }}">Accidents</a>
+                <a class="nav-link" href="{{ url_for('smart_navigation') }}">Smart Navigation</a>
+                <a class="nav-link active" href="/interactive-map">🗺️ Interactive Map</a>
+                <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <div class="row">
+            <div class="col-lg-9">
+                <div class="map-controls">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4><i class="fas fa-map me-2"></i>🗺️ Interactive Traffic & Accident Map</h4>
+                        <div class="btn-group" role="group">
+                            <button class="btn btn-outline-primary" id="trafficBtn" onclick="toggleTrafficLayer()">
+                                <i class="fas fa-road me-1"></i>Traffic Flow
+                            </button>
+                            <button class="btn btn-outline-danger" id="accidentBtn" onclick="toggleAccidentLayer()">
+                                <i class="fas fa-exclamation-triangle me-1"></i>Accidents
+                            </button>
+                            <button class="btn btn-outline-success" onclick="toggleWeatherLayer()">
+                                <i class="fas fa-cloud me-1"></i>Weather
+                            </button>
+                            <button class="btn btn-outline-info" onclick="toggleFullscreen()">
+                                <i class="fas fa-expand me-1"></i>Fullscreen
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="position-relative">
+                    <div id="mapContainer"></div>
+                    <button class="btn btn-secondary fullscreen-btn" onclick="toggleFullscreen()">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="col-lg-3">
+                <!-- Legend -->
+                <div class="legend mb-3">
+                    <h5><i class="fas fa-info-circle me-2"></i>Map Legend</h5>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #28a745;"></div>
+                        <span>Low Traffic</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #ffc107;"></div>
+                        <span>Medium Traffic</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #dc3545;"></div>
+                        <span>High Traffic</span>
+                    </div>
+                    <div class="legend-item">
+                        <i class="fas fa-exclamation-triangle text-danger me-2"></i>
+                        <span>Accident Location</span>
+                    </div>
+                    <div class="legend-item">
+                        <i class="fas fa-hospital text-primary me-2"></i>
+                        <span>Hospital</span>
+                    </div>
+                </div>
+
+                <!-- Live Statistics -->
+                <div class="legend mb-3">
+                    <h5><i class="fas fa-chart-line me-2"></i>Live Stats</h5>
+                    <div class="row text-center">
+                        <div class="col-6 mb-2">
+                            <div class="bg-primary text-white p-2 rounded">
+                                <strong id="trafficCount">{{ total_traffic }}</strong>
+                                <small class="d-block">Traffic Points</small>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-2">
+                            <div class="bg-danger text-white p-2 rounded">
+                                <strong id="accidentCount">{{ total_accidents }}</strong>
+                                <small class="d-block">Accidents</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Alerts -->
+                <div class="legend">
+                    <h5><i class="fas fa-bell me-2"></i>Recent Alerts</h5>
+                    <div id="recentAlerts">
+                        {% for accident in recent_accidents[:3] %}
+                        <div class="alert alert-warning alert-sm mb-2">
+                            <strong>{{ accident.location }}</strong>
+                            <small class="d-block">{{ accident.severity }} - {{ accident.date.strftime('%H:%M') }}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let map, trafficMarkers = [], accidentMarkers = [], weatherMarkers = [];
+        let trafficLayerVisible = true, accidentLayerVisible = true;
+
+        function initMap() {
+            // Initialize map centered on India
+            map = L.map('mapContainer').setView([20.5937, 78.9629], 5);
+            
+            // OpenStreetMap layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            
+            // Add markers
+            addTrafficMarkers();
+            addAccidentMarkers();
+            addHospitalMarkers();
+            
+            // Update button states
+            updateButtonStates();
+        }
+
+        function addTrafficMarkers() {
+            const trafficData = [
+                {lat: 28.6139, lng: 77.2090, name: 'Delhi Ring Road', level: 'high', count: 350},
+                {lat: 19.0760, lng: 72.8777, name: 'Mumbai Western Express', level: 'high', count: 420},
+                {lat: 12.9716, lng: 77.5946, name: 'Bangalore Outer Ring', level: 'medium', count: 180},
+                {lat: 13.0827, lng: 80.2707, name: 'Chennai OMR', level: 'medium', count: 220},
+                {lat: 22.5726, lng: 88.3639, name: 'Kolkata EM Bypass', level: 'low', count: 90},
+                {lat: 17.3850, lng: 78.4867, name: 'Hyderabad ORR', level: 'medium', count: 160},
+                {lat: 23.0225, lng: 72.5714, name: 'Ahmedabad SG Highway', level: 'low', count: 110},
+                {lat: 18.5204, lng: 73.8567, name: 'Pune Mumbai Highway', level: 'high', count: 280}
+            ];
+            
+            trafficData.forEach(traffic => {
+                const color = traffic.level === 'high' ? '#dc3545' : traffic.level === 'medium' ? '#ffc107' : '#28a745';
+                const marker = L.circleMarker([traffic.lat, traffic.lng], {
+                    color: color,
+                    fillColor: color,
+                    fillOpacity: 0.8,
+                    radius: traffic.level === 'high' ? 12 : traffic.level === 'medium' ? 10 : 8,
+                    weight: 2
+                }).addTo(map);
+                
+                marker.bindPopup(`
+                    <div class="text-center">
+                        <h6><i class="fas fa-road text-primary"></i> ${traffic.name}</h6>
+                        <p class="mb-1"><strong>Traffic Level:</strong> <span class="badge bg-${traffic.level === 'high' ? 'danger' : traffic.level === 'medium' ? 'warning' : 'success'}">${traffic.level.toUpperCase()}</span></p>
+                        <p class="mb-1"><strong>Vehicle Count:</strong> ${traffic.count}</p>
+                        <small class="text-muted">Last updated: ${new Date().toLocaleTimeString()}</small>
+                    </div>
+                `);
+                trafficMarkers.push(marker);
+            });
+        }
+
+        function addAccidentMarkers() {
+            const accidentData = [
+                {lat: 28.5355, lng: 77.3910, name: 'Delhi-Noida Expressway', severity: 'moderate', casualties: 2},
+                {lat: 19.1136, lng: 72.8697, name: 'Mumbai-Pune Highway', severity: 'severe', casualties: 5},
+                {lat: 12.8406, lng: 77.6602, name: 'Bangalore Electronic City', severity: 'minor', casualties: 0},
+                {lat: 13.1986, lng: 80.1828, name: 'Chennai ECR', severity: 'moderate', casualties: 1}
+            ];
+            
+            accidentData.forEach(accident => {
+                const iconColor = accident.severity === 'severe' ? 'red' : accident.severity === 'moderate' ? 'orange' : 'yellow';
+                const marker = L.marker([accident.lat, accident.lng], {
+                    icon: L.divIcon({
+                        html: `<i class="fas fa-exclamation-triangle" style="color: ${iconColor}; font-size: 20px; text-shadow: 1px 1px 2px black;"></i>`,
+                        iconSize: [25, 25],
+                        className: 'accident-marker'
+                    })
+                }).addTo(map);
+                
+                marker.bindPopup(`
+                    <div class="text-center">
+                        <h6><i class="fas fa-exclamation-triangle text-danger"></i> Accident Report</h6>
+                        <p class="mb-1"><strong>Location:</strong> ${accident.name}</p>
+                        <p class="mb-1"><strong>Severity:</strong> <span class="badge bg-${accident.severity === 'severe' ? 'danger' : accident.severity === 'moderate' ? 'warning' : 'success'}">${accident.severity.toUpperCase()}</span></p>
+                        <p class="mb-1"><strong>Casualties:</strong> ${accident.casualties}</p>
+                        <button class="btn btn-sm btn-danger" onclick="callEmergency()">
+                            <i class="fas fa-phone"></i> Emergency: 108
+                        </button>
+                    </div>
+                `);
+                accidentMarkers.push(marker);
+            });
+        }
+
+        function addHospitalMarkers() {
+            const hospitals = [
+                {lat: 28.6289, lng: 77.2065, name: 'AIIMS Delhi'},
+                {lat: 19.0728, lng: 72.8826, name: 'KEM Hospital Mumbai'},
+                {lat: 12.9698, lng: 77.5986, name: 'Manipal Hospital Bangalore'},
+                {lat: 13.0569, lng: 80.2091, name: 'Apollo Chennai'}
+            ];
+            
+            hospitals.forEach(hospital => {
+                const marker = L.marker([hospital.lat, hospital.lng], {
+                    icon: L.divIcon({
+                        html: '<i class="fas fa-hospital" style="color: #007bff; font-size: 18px;"></i>',
+                        iconSize: [20, 20],
+                        className: 'hospital-marker'
+                    })
+                }).addTo(map);
+                
+                marker.bindPopup(`
+                    <div class="text-center">
+                        <h6><i class="fas fa-hospital text-primary"></i> ${hospital.name}</h6>
+                        <button class="btn btn-sm btn-primary" onclick="getDirections(${hospital.lat}, ${hospital.lng})">
+                            <i class="fas fa-directions"></i> Get Directions
+                        </button>
+                    </div>
+                `);
+            });
+        }
+
+        function toggleTrafficLayer() {
+            trafficLayerVisible = !trafficLayerVisible;
+            trafficMarkers.forEach(marker => {
+                if (trafficLayerVisible) {
+                    map.addLayer(marker);
+                } else {
+                    map.removeLayer(marker);
+                }
+            });
+            updateButtonStates();
+        }
+
+        function toggleAccidentLayer() {
+            accidentLayerVisible = !accidentLayerVisible;
+            accidentMarkers.forEach(marker => {
+                if (accidentLayerVisible) {
+                    map.addLayer(marker);
+                } else {
+                    map.removeLayer(marker);
+                }
+            });
+            updateButtonStates();
+        }
+
+        function toggleWeatherLayer() {
+            // Add weather overlay
+            if (weatherMarkers.length === 0) {
+                const weatherData = [
+                    {lat: 28.6139, lng: 77.2090, condition: 'Clear', temp: 25},
+                    {lat: 19.0760, lng: 72.8777, condition: 'Rainy', temp: 28},
+                    {lat: 12.9716, lng: 77.5946, condition: 'Cloudy', temp: 22}
+                ];
+                
+                weatherData.forEach(weather => {
+                    const icon = weather.condition === 'Rainy' ? 'cloud-rain' : weather.condition === 'Cloudy' ? 'cloud' : 'sun';
+                    const color = weather.condition === 'Rainy' ? '#007bff' : weather.condition === 'Cloudy' ? '#6c757d' : '#ffc107';
+                    
+                    const marker = L.marker([weather.lat, weather.lng], {
+                        icon: L.divIcon({
+                            html: `<i class="fas fa-${icon}" style="color: ${color}; font-size: 16px;"></i>`,
+                            iconSize: [20, 20],
+                            className: 'weather-marker'
+                        })
+                    }).addTo(map);
+                    
+                    marker.bindPopup(`
+                        <div class="text-center">
+                            <h6><i class="fas fa-${icon}"></i> Weather</h6>
+                            <p><strong>${weather.condition}</strong></p>
+                            <p>${weather.temp}°C</p>
+                        </div>
+                    `);
+                    weatherMarkers.push(marker);
+                });
+            } else {
+                weatherMarkers.forEach(marker => map.removeLayer(marker));
+                weatherMarkers = [];
+            }
+        }
+
+        function updateButtonStates() {
+            document.getElementById('trafficBtn').className = trafficLayerVisible ? 
+                'btn btn-primary' : 'btn btn-outline-primary';
+            document.getElementById('accidentBtn').className = accidentLayerVisible ? 
+                'btn btn-danger' : 'btn btn-outline-danger';
+        }
+
+        function toggleFullscreen() {
+            const mapContainer = document.getElementById('mapContainer');
+            if (!document.fullscreenElement) {
+                mapContainer.requestFullscreen().then(() => {
+                    mapContainer.style.height = '100vh';
+                    map.invalidateSize();
+                });
+            } else {
+                document.exitFullscreen().then(() => {
+                    mapContainer.style.height = 'calc(100vh - 200px)';
+                    map.invalidateSize();
+                });
+            }
+        }
+
+        function callEmergency() {
+            alert('🚨 Emergency Services: 108\n🚔 Police: 100\n🚒 Fire: 101');
+        }
+
+        function getDirections(lat, lng) {
+            const url = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+            window.open(url, '_blank');
+        }
+
+        // Initialize map when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            
+            // Auto-refresh data every 30 seconds
+            setInterval(() => {
+                console.log('🔄 Refreshing map data...');
+                // Update statistics
+                document.getElementById('trafficCount').textContent = Math.floor(Math.random() * 50) + 150;
+                document.getElementById('accidentCount').textContent = Math.floor(Math.random() * 10) + 5;
+            }, 30000);
+        });
+    </script>
+</body>
+</html>

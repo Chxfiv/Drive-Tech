@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏔️ Uttarakhand Smart Navigation - Drive Tech</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .nav-card { background: rgba(255,255,255,0.95); border-radius: 15px; box-shadow: 0 8px 32px rgba(0,0,0,0.1); }
+        #map { height: 500px !important; width: 100% !important; border-radius: 10px; border: 2px solid #007bff; }
+        .hospital-card { background: #fff; border-radius: 10px; margin: 5px 0; padding: 15px; cursor: pointer; border: 2px solid #e9ecef; transition: all 0.3s; }
+        .hospital-card:hover { background: #f0f8ff; border-color: #007bff; transform: translateY(-2px); }
+        .emergency-card { background: linear-gradient(45deg, #dc3545, #fd7e14); color: white; border-radius: 10px; padding: 15px; margin: 10px 0; }
+        .mountain-route-card { background: linear-gradient(45deg, #28a745, #20c997); color: white; border-radius: 10px; padding: 15px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+                <i class="fas fa-mountain"></i> 🏔️ Uttarakhand Navigation
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="{{ url_for('smart_navigation') }}">All India</a>
+                <a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <!-- Navigation Controls -->
+            <div class="col-md-4">
+                <div class="nav-card p-4 mb-4">
+                    <h4><i class="fas fa-mountain text-success"></i> 🏔️ Uttarakhand Route Planner</h4>
+                    
+                    <form id="routeForm">
+                        <!-- From City Selection -->
+                        <div class="mb-3">
+                            <label class="form-label">From City</label>
+                            <select class="form-select" id="fromCity" onchange="updateFromRoads()" required>
+                                <option value="">Select Starting City</option>
+                                <option value="Dehradun">🏔️ Dehradun (Capital)</option>
+                                <option value="Rishikesh">🏔️ Rishikesh (Yoga Capital)</option>
+                                <option value="Haridwar">🏔️ Haridwar (Holy City)</option>
+                                <option value="Nainital">🏔️ Nainital (Lake City)</option>
+                                <option value="Mussoorie">🏔️ Mussoorie (Queen of Hills)</option>
+                                <option value="Haldwani">🏔️ Haldwani (Gateway to Kumaon)</option>
+                                <option value="Roorkee">🏔️ Roorkee (IIT City)</option>
+                                <option value="Kashipur">🏔️ Kashipur (Industrial Hub)</option>
+                                <option value="Rudrapur">🏔️ Rudrapur (SIDCUL)</option>
+                                <option value="Almora">🏔️ Almora (Cultural Center)</option>
+                                <option value="Pithoragarh">🏔️ Pithoragarh (Little Kashmir)</option>
+                                <option value="Uttarkashi">🏔️ Uttarkashi (Kashi of North)</option>
+                                <option value="Tehri">🏔️ Tehri (Dam City)</option>
+                                <option value="Pauri">🏔️ Pauri (Garhwal)</option>
+                                <option value="Chamoli">🏔️ Chamoli (Gopeshwar)</option>
+                            </select>
+                        </div>
+
+                        <!-- From Road Selection -->
+                        <div class="mb-3">
+                            <label class="form-label">From Road/Area/Hospital</label>
+                            <input type="text" class="form-control" id="fromRoad" placeholder="Type road name or hospital..." oninput="showFromSuggestions()" required>
+                            <div id="fromSuggestions" class="border rounded mt-1" style="display: none; max-height: 200px; overflow-y: auto; background: white; z-index: 1000; position: relative;"></div>
+                        </div>
+
+                        <!-- To City Selection -->
+                        <div class="mb-3">
+                            <label class="form-label">To City</label>
+                            <select class="form-select" id="toCity" onchange="updateToRoads()" required>
+                                <option value="">Select Destination City</option>
+                                <option value="Dehradun">🏔️ Dehradun (Capital)</option>
+                                <option value="Rishikesh">🏔️ Rishikesh (Yoga Capital)</option>
+                                <option value="Haridwar">🏔️ Haridwar (Holy City)</option>
+                                <option value="Nainital">🏔️ Nainital (Lake City)</option>
+                                <option value="Mussoorie">🏔️ Mussoorie (Queen of Hills)</option>
+                                <option value="Haldwani">🏔️ Haldwani (Gateway to Kumaon)</option>
+                                <option value="Roorkee">🏔️ Roorkee (IIT City)</option>
+                                <option value="Kashipur">🏔️ Kashipur (Industrial Hub)</option>
+                                <option value="Rudrapur">🏔️ Rudrapur (SIDCUL)</option>
+                                <option value="Almora">🏔️ Almora (Cultural Center)</option>
+                                <option value="Pithoragarh">🏔️ Pithoragarh (Little Kashmir)</option>
+                                <option value="Uttarkashi">🏔️ Uttarkashi (Kashi of North)</option>
+                                <option value="Tehri">🏔️ Tehri (Dam City)</option>
+                                <option value="Pauri">🏔️ Pauri (Garhwal)</option>
+                                <option value="Chamoli">🏔️ Chamoli (Gopeshwar)</option>
+                            </select>
+                        </div>
+
+                        <!-- To Road Selection -->
+                        <div class="mb-3">
+                            <label class="form-label">To Road/Area/Hospital</label>
+                            <input type="text" class="form-control" id="toRoad" placeholder="Type destination or hospital..." oninput="showToSuggestions()" required>
+                            <div id="toSuggestions" class="border rounded mt-1" style="display: none; max-height: 200px; overflow-y: auto; background: white; z-index: 1000; position: relative;"></div>
+                        </div>
+
+                        <!-- Vehicle and Route Options -->
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Vehicle</label>
+                                <select class="form-select" id="vehicleType">
+                                    <option value="car">🚗 Car</option>
+                                    <option value="bike">🏍️ Motorcycle</option>
+                                    <option value="ambulance">🚑 Ambulance</option>
+                                    <option value="truck">🚛 Truck</option>
+                                    <option value="bus">🚌 Bus</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Route Type</label>
+                                <select class="form-select" id="routePreference">
+                                    <option value="fastest">⚡ Fastest</option>
+                                    <option value="shortest">📏 Shortest</option>
+                                    <option value="safest">🛡️ Safest</option>
+                                    <option value="hospital">🏥 Via Hospital</option>
+                                    <option value="scenic">🏔️ Scenic Mountain</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 mb-2">
+                            <i class="fas fa-route"></i> Find Uttarakhand Route
+                        </button>
+                    </form>
+
+                    <button class="btn btn-success w-100 mb-2" onclick="getCurrentLocation()">
+                        <i class="fas fa-crosshairs"></i> Use Current Location
+                    </button>
+                </div>
+
+                <!-- Emergency Numbers Card -->
+                <div class="emergency-card">
+                    <h6><i class="fas fa-phone-alt"></i> 🚨 Uttarakhand Emergency Numbers</h6>
+                    <div class="row">
+                        <div class="col-6">
+                            <small>
+                                🚔 Police: <strong>100</strong><br>
+                                🚑 Ambulance: <strong>108</strong><br>
+                                🚒 Fire: <strong>101</strong><br>
+                                🏔️ Disaster: <strong>1070</strong>
+                            </small>
+                        </div>
+                        <div class="col-6">
+                            <small>
+                                ℹ️ Tourist Help: <strong>1363</strong><br>
+                                🏥 AIIMS Rishikesh: <strong>0135-2462000</strong><br>
+                                🚔 Dehradun Police: <strong>0135-2715000</strong><br>
+                                🚔 Traffic Control: <strong>0135-2715001</strong>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mountain Routes Card -->
+                <div class="mountain-route-card">
+                    <h6><i class="fas fa-mountain"></i> 🏔️ Popular Mountain Routes</h6>
+                    <small>
+                        🕉️ <strong>Char Dham Yatra:</strong> Yamunotri → Gangotri → Kedarnath → Badrinath<br>
+                        🌸 <strong>Valley of Flowers:</strong> Govindghat → Ghangaria → Valley<br>
+                        🏔️ <strong>Hemkund Sahib:</strong> Govindghat → Ghangaria → Hemkund<br>
+                        ⛰️ <strong>Roopkund Trek:</strong> Lohajung → Wan → Roopkund<br>
+                        🏔️ <strong>Har Ki Dun:</strong> Sankri → Taluka → Har Ki Dun
+                    </small>
+                </div>
+            </div>
+
+            <!-- Map and Results -->
+            <div class="col-md-8">
+                <div class="nav-card p-3 mb-4">
+                    <div id="map"></div>
+                </div>
+
+                <!-- Nearby Hospitals -->
+                <div class="nav-card p-4" id="hospitalSection" style="display: none;">
+                    <h5><i class="fas fa-hospital text-danger"></i> 🏥 Uttarakhand Hospitals & Medical Centers</h5>
+                    <div id="hospitalList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let map;
+        let currentLocation = null;
+
+        // Uttarakhand cities with comprehensive data
+        const uttarakhandCities = {
+            "Dehradun": {
+                coords: [30.3165, 78.0322],
+                roads: ["Rajpur Road", "Saharanpur Road", "Haridwar Road", "Clock Tower", "Paltan Bazaar", "Gandhi Road", "Chakrata Road", "Mussoorie Road", "ISBT Dehradun", "Railway Station", "Clement Town", "Prem Nagar", "Max Hospital Road", "AIIMS Rishikesh Road", "Jolly Grant Airport Road", "Forest Research Institute", "Tapkeshwar Temple Road", "Robber's Cave Road", "Sahasradhara Road"],
+                emergencyNumbers: {
+                    police: "100", ambulance: "108", fire: "101", 
+                    dehradun_police: "0135-2715000", traffic_police: "0135-2715001",
+                    max_hospital: "0135-7123456", doon_hospital: "0135-2674000",
+                    aiims_rishikesh: "0135-2462000", disaster_management: "1070"
+                }
+            },
+            "Rishikesh": {
+                coords: [30.0869, 79.0193],
+                roads: ["Laxman Jhula", "Ram Jhula", "Triveni Ghat", "Parmarth Niketan", "Beatles Ashram", "Swarg Ashram", "Tapovan", "Muni Ki Reti", "Haridwar Road", "Badrinath Road", "AIIMS Rishikesh", "Railway Station", "Neelkanth Mahadev Road", "Vashistha Cave Road", "Shivpuri Road", "Marine Drive", "Geeta Bhawan"],
+                emergencyNumbers: {
+                    police: "100", ambulance: "108", fire: "101",
+                    rishikesh_police: "0135-2430020", aiims_emergency: "0135-2462000",
+                    tourist_helpline: "1363", river_rescue: "0135-2430025"
+                }
+            },
+            "Haridwar": {
+                coords: [29.9457, 78.1642],
+                roads: ["Har Ki Pauri", "Kankhal", "Jwalapur", "SIDCUL", "Railway Station", "Upper Road", "Bhimgoda", "Mayapur", "Chandi Devi Temple Road", "Mansa Devi Temple Road", "Maya Devi Temple Road", "Roorkee Road"],
+                emergencyNumbers: {
+                    police: "100", ambulance: "108", fire: "101",
+                    haridwar_police: "01334-265900", district_hospital: "01334-265000",
+                    kumbh_control_room: "01334-265901"
+                }
+            },
+            "Nainital": {
+                coords: [29.3803, 79.4636],
+                roads: ["Mall Road", "Naini Lake", "Tallital", "Mallital", "Bhowali", "Haldwani Road", "Almora Road", "Snow View Point", "Naina Peak", "Tiffin Top", "Bhimtal Road", "Sattal Road", "Naina Devi Temple Road"],
+                emergencyNumbers: {
+                    police: "100", ambulance: "108", fire: "101",
+                    nainital_police: "05942-235355", district_hospital: "05942-235000",
+                    tourist_helpline: "05942-235656", lake_rescue: "05942-235357"
+                }
+            },
+            "Mussoorie": {
+                coords: [30.4598, 78.0664],
+                roads: ["Mall Road", "Kempty Falls Road", "Library Bazaar", "Landour", "Gun Hill", "Camel's Back Road", "Happy Valley", "Lal Tibba", "Dhanaulti Road", "Dehradun Road", "Landour Community Hospital Road"],
+                emergencyNumbers: {
+                    police: "100", ambulance: "108", fire: "101",
+                    mussoorie_police: "0135-2632020", community_hospital: "0135-2632000",
+                    tourist_helpline: "0135-2632021", mountain_rescue: "0135-2632022"
+                }
+            },
+            "Haldwani": {
+                coords: [29.2183, 79.5130],
+                roads: ["Rampur Road", "Kathgodam Road", "Bareilly Road", "Nainital Road", "Railway Station Road", "Civil Lines", "Kaladhungi Road", "Ramnagar Road", "Medical College Road"],
+                emergencyNumbers: {
+                    police: "100", ambulance: "108", fire: "101",
+                    haldwani_police: "05946-235000", district_hospital: "05946-235000"
+                }
+            },
+            "Roorkee": {
+                coords: [29.8543, 77.8880],
+                roads: ["IIT Road", "Civil Lines", "Haridwar Road", "Delhi Road", "Railway Station Road", "Ganesh Ghat Road", "Thomason College Road"],
+                emergencyNumbers: {
+                    police: "100", ambulance: "108", fire: "101",
+                    roorkee_police: "01332-274000", civil_hospital: "01332-274000"
+                }
+            },
+            "Kashipur": {
+                coords: [29.2108, 78.9378],
+                roads: ["Ramnagar Road", "Moradabad Road", "Rudrapur Road", "Railway Station Road", "Industrial Area Road"],
+                emergencyNumbers: {
+                    police: "100", ambulance: "108", fire: "101",
+                    kashipur_police: "05947-264000"
+                }
+            },
+            "Rudrapur": {
+                coords: [28.9845, 79.4066],
+                roads: ["Haldwani Road", "Bareilly Road", "Kashipur Road", "SIDCUL Road", "Industrial Area"],
+                emergencyNumbers: {
+                    police: "100", ambulance: "108", fire: "101",
+                    rudrapur_police: "05944-235000"
+                }
+            }
+        };
+
+        // Uttarakhand Hospital Database
+        const uttarakhandHospitals = [
+            {name: "🏔️ AIIMS Rishikesh", city: "Rishikesh", lat: 30.0869, lng: 79.0193, type: "Government", phone: "0135-2462000", beds: 750, rating: "4.8", emergency: true},
+            {name: "🏔️ Max Super Speciality Hospital Dehradun", city: "Dehradun", lat: 30.3398, lng: 78.0664, type: "Private", phone: "0135-7123456", beds: 200, rating: "4.6", emergency: true},
+            {name: "🏔️ Doon Hospital Dehradun", city: "Dehradun", lat: 30.3255, lng: 78.0367, type: "Government", phone: "0135-2674000", beds: 400, rating: "4.2", emergency: true},
+            {name: "🏔️ Himalayan Hospital Jolly Grant", city: "Dehradun", lat: 30.1890, lng: 78.1804, type: "Private", phone: "0135-2674000", beds: 150, rating: "4.3", emergency: true},
+            {name: "🏔️ Synergy Hospital Dehradun", city: "Dehradun", lat: 30.3203, lng: 78.0422, type: "Private", phone: "0135-2674500", beds: 120, rating: "4.1", emergency: true},
+            {name: "🏔️ Combined Military Hospital Dehradun", city: "Dehradun", lat: 30.3567, lng: 78.0856, type: "Military", phone: "0135-2750000", beds: 250, rating: "4.5", emergency: true},
+            {name: "🏔️ Himalayan Institute Hospital Trust", city: "Rishikesh", lat: 30.0745, lng: 79.0456, type: "Trust", phone: "0135-2471000", beds: 200, rating: "4.3", emergency: true},
+            {name: "🏔️ Haridwar District Hospital", city: "Haridwar", lat: 29.9457, lng: 78.1642, type: "Government", phone: "01334-265000", beds: 300, rating: "3.8", emergency: true},
+            {name: "🏔️ Nainital District Hospital", city: "Nainital", lat: 29.3803, lng: 79.4636, type: "Government", phone: "05942-235000", beds: 150, rating: "3.7", emergency: true},
+            {name: "🏔️ Landour Community Hospital", city: "Mussoorie", lat: 30.4598, lng: 78.0664, type: "Trust", phone: "0135-2632000", beds: 30, rating: "4.0", emergency: true},
+            {name: "🏔️ Haldwani District Hospital", city: "Haldwani", lat: 29.2183, lng: 79.5130, type: "Government", phone: "05946-235000", beds: 200, rating: "3.9", emergency: true},
+            {name: "🏔️ Roorkee Civil Hospital", city: "Roorkee", lat: 29.8543, lng: 77.8880, type: "Government", phone: "01332-274000", beds: 120, rating: "3.6", emergency: true}
+        ];
+
+        function initMap() {
+            console.log('🏔️ Initializing Uttarakhand Navigation Map...');
+            
+            try {
+                map = L.map('map', {
+                    center: [30.0668, 79.0193], // Uttarakhand center
+                    zoom: 8
+                });
+                
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors | Uttarakhand Navigation'
+                }).addTo(map);
+                
+                // Add Uttarakhand marker
+                L.marker([30.0668, 79.0193]).addTo(map)
+                    .bindPopup('🏔️ Uttarakhand - Dev Bhoomi (Land of Gods)')
+                    .openPopup();
+                
+                // Add major city markers
+                Object.entries(uttarakhandCities).forEach(([city, data]) => {
+                    L.marker(data.coords).addTo(map)
+                        .bindPopup(`🏔️ ${city}`);
+                });
+                
+                console.log('✅ Uttarakhand map initialized successfully');
+                showAlert('🏔️ Uttarakhand Navigation ready!', 'success');
+                
+            } catch (error) {
+                console.error('❌ Map initialization failed:', error);
+                showMapError();
+            }
+        }
+
+        function updateFromRoads() {
+            const city = document.getElementById('fromCity').value;
+            const roadInput = document.getElementById('fromRoad');
+            roadInput.value = '';
+            roadInput.placeholder = city ? `Type road name in ${city}...` : 'Select city first';
+            
+            if (city && uttarakhandCities[city]) {
+                const coords = uttarakhandCities[city].coords;
+                map.setView(coords, 12);
+                showCityInfo(city, 'from');
+            }
+        }
+
+        function updateToRoads() {
+            const city = document.getElementById('toCity').value;
+            const roadInput = document.getElementById('toRoad');
+            roadInput.value = '';
+            roadInput.placeholder = city ? `Type destination in ${city}...` : 'Select city first';
+            
+            if (city && uttarakhandCities[city]) {
+                const coords = uttarakhandCities[city].coords;
+                map.setView(coords, 12);
+                showCityInfo(city, 'to');
+            }
+        }
+
+        function showFromSuggestions() {
+            const city = document.getElementById('fromCity').value;
+            const input = document.getElementById('fromRoad').value;
+            const suggestionsDiv = document.getElementById('fromSuggestions');
+            
+            if (!city || input.length < 1) {
+                suggestionsDiv.style.display = 'none';
+                return;
+            }
+
+            const cityData = uttarakhandCities[city];
+            if (!cityData) return;
+
+            let suggestions = [];
+            
+            const filteredRoads = cityData.roads.filter(road => 
+                road.toLowerCase().includes(input.toLowerCase())
+            );
+            suggestions = suggestions.concat(filteredRoads.map(road => ({type: 'road', name: road})));
+            
+            const cityHospitals = uttarakhandHospitals.filter(hospital => 
+                hospital.city === city && 
+                hospital.name.toLowerCase().includes(input.toLowerCase())
+            );
+            suggestions = suggestions.concat(cityHospitals.map(h => ({type: 'hospital', name: h.name, data: h})));
+
+            if (suggestions.length > 0) {
+                suggestionsDiv.innerHTML = suggestions.map(item => {
+                    if (item.type === 'road') {
+                        return `<div class="suggestion-item" onclick="selectFromRoad('${item.name}')">📍 ${item.name}</div>`;
+                    } else {
+                        return `<div class="suggestion-item" onclick="selectFromRoad('${item.name}')">🏥 ${item.name} (${item.data.type})</div>`;
+                    }
+                }).join('');
+                suggestionsDiv.style.display = 'block';
+            } else {
+                suggestionsDiv.style.display = 'none';
+            }
+        }
+
+        function showToSuggestions() {
+            const city = document.getElementById('toCity').value;
+            const input = document.getElementById('toRoad').value;
+            const suggestionsDiv = document.getElementById('toSuggestions');
+            
+            if (!city || input.length < 1) {
+                suggestionsDiv.style.display = 'none';
+                return;
+            }
+
+            const cityData = uttarakhandCities[city];
+            if (!cityData) return;
+
+            let suggestions = [];
+            
+            const filteredRoads = cityData.roads.filter(road => 
+                road.toLowerCase().includes(input.toLowerCase())
+            );
+            suggestions = suggestions.concat(filteredRoads.map(road => ({type: 'road', name: road})));
+
+            const cityHospitals = uttarakhandHospitals.filter(hospital => 
+                hospital.city === city && 
+                hospital.name.toLowerCase().includes(input.toLowerCase())
+            );
+            suggestions = suggestions.concat(cityHospitals.map(h => ({type: 'hospital', name: h.name, data: h})));
+
+            if (suggestions.length > 0) {
+                suggestionsDiv.innerHTML = suggestions.map(item => {
+                    if (item.type === 'road') {
+                        return `<div class="suggestion-item" onclick="selectToRoad('${item.name}')">📍 ${item.name}</div>`;
+                    } else {
+                        return `<div class="suggestion-item" onclick="selectToRoad('${item.name}')">🏥 ${item.name} (⭐${item.data.rating})</div>`;
+                    }
+                }).join('');
+                suggestionsDiv.style.display = 'block';
+            } else {
+                suggestionsDiv.style.display = 'none';
+            }
+        }
+
+        function selectFromRoad(road) {
+            document.getElementById('fromRoad').value = road;
+            document.getElementById('fromSuggestions').style.display = 'none';
+        }
+
+        function selectToRoad(destination) {
+            document.getElementById('toRoad').value = destination;
+            document.getElementById('toSuggestions').style.display = 'none';
+        }
+
+        function getCurrentLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        currentLocation = {lat: lat, lng: lng};
+                        
+                        let nearestCity = 'Dehradun';
+                        let minDistance = Infinity;
+                        
+                        Object.entries(uttarakhandCities).forEach(([city, data]) => {
+                            const distance = calculateDistance(lat, lng, data.coords[0], data.coords[1]);
+                            if (distance < minDistance) {
+                                minDistance = distance;
+                                nearestCity = city;
+                            }
+                        });
+                        
+                        document.getElementById('fromCity').value = nearestCity;
+                        updateFromRoads();
+                        
+                        map.setView([lat, lng], 12);
+                        L.marker([lat, lng]).addTo(map).bindPopup('📍 Your Location in Uttarakhand');
+                        
+                        showAlert(`✅ Location found near ${nearestCity}`, 'success');
+                    },
+                    function() {
+                        showAlert('⚠️ Could not get location. Please select manually.', 'warning');
+                    }
+                );
+            }
+        }
+
+        document.getElementById('routeForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            findUttarakhandRoute();
+        });
+
+        function findUttarakhandRoute() {
+            const fromCity = document.getElementById('fromCity').value;
+            const fromRoad = document.getElementById('fromRoad').value;
+            const toCity = document.getElementById('toCity').value;
+            const toRoad = document.getElementById('toRoad').value;
+            const vehicleType = document.getElementById('vehicleType').value;
+
+            if (!fromCity || !fromRoad || !toCity || !toRoad) {
+                showAlert('⚠️ Please fill all location fields', 'warning');
+                return;
+            }
+
+            const fromCoords = uttarakhandCities[fromCity].coords;
+            const toCoords = uttarakhandCities[toCity].coords;
+
+            // Clear existing markers
+            map.eachLayer(layer => {
+                if (layer instanceof L.Marker || layer instanceof L.Polyline) {
+                    map.removeLayer(layer);
+                }
+            });
+
+            // Add route markers
+            L.marker(fromCoords).addTo(map).bindPopup(`📍 From: ${fromRoad}, ${fromCity}`);
+            L.marker(toCoords).addTo(map).bindPopup(`🎯 To: ${toRoad}, ${toCity}`);
+
+            // Draw route line
+            const routeLine = L.polyline([fromCoords, toCoords], {
+                color: vehicleType === 'ambulance' ? '#dc3545' : '#28a745',
+                weight: 5,
+                opacity: 0.8
+            }).addTo(map);
+
+            map.fitBounds(routeLine.getBounds(), {padding: [20, 20]});
+
+            const distance = calculateDistance(fromCoords[0], fromCoords[1], toCoords[0], toCoords[1]);
+            const estimatedTime = calculateTime(distance, vehicleType);
+
+            showAlert(`🏔️ Uttarakhand Route: ${distance.toFixed(1)} km, ${estimatedTime} minutes`, 'info');
+            
+            // Show nearby hospitals
+            findUttarakhandHospitals(toCoords, toCity);
+        }
+
+        function findUttarakhandHospitals(toCoords, destinationCity) {
+            const nearbyHospitals = uttarakhandHospitals.filter(hospital => {
+                const distance = calculateDistance(toCoords[0], toCoords[1], hospital.lat, hospital.lng);
+                return distance <= 50; // Within 50km
+            }).sort((a, b) => {
+                const distA = calculateDistance(toCoords[0], toCoords[1], a.lat, a.lng);
+                const distB = calculateDistance(toCoords[0], toCoords[1], b.lat, b.lng);
+                return distA - distB;
+            });
+
+            document.getElementById('hospitalSection').style.display = 'block';
+            const hospitalList = document.getElementById('hospitalList');
+            
+            if (nearbyHospitals.length > 0) {
+                hospitalList.innerHTML = `
+                    <p class="text-muted">Found ${nearbyHospitals.length} hospitals near ${destinationCity}</p>
+                    ${nearbyHospitals.map((hospital, index) => {
+                        const distance = calculateDistance(toCoords[0], toCoords[1], hospital.lat, hospital.lng);
+                        return `
+                            <div class="hospital-card" onclick="navigateToHospital(${hospital.lat}, ${hospital.lng}, '${hospital.name}')">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6>
+                                            <i class="fas fa-hospital text-${hospital.type === 'Government' ? 'success' : hospital.type === 'Military' ? 'primary' : 'danger'}"></i> 
+                                            ${hospital.name}
+                                            ${hospital.emergency ? '<i class="fas fa-ambulance text-warning ms-1"></i>' : ''}
+                                        </h6>
+                                        <p class="small text-muted mb-1">
+                                            ${hospital.type} • ${hospital.beds} beds • ⭐ ${hospital.rating}
+                                        </p>
+                                        <p class="small"><i class="fas fa-phone"></i> ${hospital.phone}</p>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="badge bg-${index === 0 ? 'success' : 'secondary'}">${distance.toFixed(1)} km</span>
+                                        ${index === 0 ? '<br><small class="text-success">Nearest</small>' : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                `;
+
+                // Add hospital markers
+                nearbyHospitals.forEach(hospital => {
+                    const hospitalIcon = L.divIcon({
+                        html: `<i class="fas fa-hospital" style="color: ${hospital.type === 'Government' ? '#28a745' : hospital.type === 'Military' ? '#007bff' : '#dc3545'}; font-size: 18px;"></i>`,
+                        iconSize: [25, 25]
+                    });
+                    
+                    L.marker([hospital.lat, hospital.lng], {icon: hospitalIcon})
+                        .addTo(map)
+                        .bindPopup(`
+                            <div style="min-width: 200px;">
+                                <h6>${hospital.name}</h6>
+                                <p><strong>Type:</strong> ${hospital.type}</p>
+                                <p><strong>Rating:</strong> ⭐ ${hospital.rating}</p>
+                                <p><strong>Phone:</strong> ${hospital.phone}</p>
+                                <p><strong>Beds:</strong> ${hospital.beds}</p>
+                                ${hospital.emergency ? '<p class="text-success"><i class="fas fa-ambulance"></i> 24/7 Emergency</p>' : ''}
+                            </div>
+                        `);
+                });
+            }
+        }
+
+        function showCityInfo(city, type) {
+            const cityData = uttarakhandCities[city];
+            if (!cityData) return;
+            
+            const emergencyInfo = `
+                <div class="mt-2">
+                    <small><strong>🚨 Emergency Numbers:</strong></small>
+                    <ul class="small">
+                        <li>🚔 Police: ${cityData.emergencyNumbers.police}</li>
+                        <li>🚑 Ambulance: ${cityData.emergencyNumbers.ambulance}</li>
+                        <li>🚒 Fire: ${cityData.emergencyNumbers.fire}</li>
+                        ${cityData.emergencyNumbers.tourist_helpline ? `<li>ℹ️ Tourist Helpline: ${cityData.emergencyNumbers.tourist_helpline}</li>` : ''}
+                    </ul>
+                </div>
+            `;
+            
+            showAlert(`🏔️ ${city} selected with ${cityData.roads.length} roads and emergency services`, 'info');
+        }
+
+        function navigateToHospital(lat, lng, name) {
+            map.setView([lat, lng], 14);
+            showAlert(`🏥 Navigating to ${name}`, 'success');
+        }
+
+        function calculateDistance(lat1, lng1, lat2, lng2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                    Math.sin(dLng/2) * Math.sin(dLng/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        function calculateTime(distance, vehicle) {
+            const speeds = {car: 45, bike: 35, ambulance: 60, truck: 30, bus: 40}; // Mountain speeds
+            return Math.round((distance / speeds[vehicle]) * 60);
+        }
+
+        function showAlert(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+            alertDiv.style.cssText = 'top: 80px; right: 20px; z-index: 9999; max-width: 400px;';
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 5000);
+        }
+
+        function showMapError() {
+            document.getElementById('map').innerHTML = `
+                <div class="alert alert-danger text-center p-4">
+                    <h5>Map Loading Error</h5>
+                    <p>Unable to load map. Please refresh the page.</p>
+                    <button class="btn btn-primary" onclick="location.reload()">Refresh Page</button>
+                </div>
+            `;
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🏔️ Uttarakhand Navigation System Starting...');
+            setTimeout(initMap, 500);
+        });
+    </script>
+</body>
+</html>
